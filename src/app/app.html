@@ -1,0 +1,10 @@
+<main>
+  <header>Agenda do pet shop</header>
+  <section aria-labelledby="connection">
+    <h1 id="connection">Conexão com a agenda</h1>
+    <p aria-live="polite">{{ message() }}</p>
+    <button type="button" [disabled]="checking()" (click)="checkConnection()">
+      {{ checking() ? 'Verificando…' : 'Verificar conexão' }}
+    </button>
+  </section>
+</main>
