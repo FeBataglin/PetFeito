@@ -1,0 +1,58 @@
+<article class="card" [attr.aria-label]="pet.nome">
+  <div class="identity">
+    @if (pet.foto) {
+      <img loading="lazy" [src]="photo" [alt]="pet.nome" />
+    } @else {
+      <span class="picture"><svg lucidePawPrint aria-hidden="true"></svg></span>
+    }
+    <div class="grow">
+      <h2>{{ pet.nome }}</h2>
+      <div class="breed">{{ pet.especie }}{{ pet.raca ? ' · ' + pet.raca : '' }}</div>
+      <small>{{ age(pet.nascimento) }}</small>
+    </div>
+    @if (admin) {
+      <button
+        type="button"
+        class="link remove"
+        title="Excluir pet"
+        [attr.aria-label]="'Excluir pet ' + pet.nome"
+        [disabled]="busy"
+        (click)="remove.emit()"
+      >
+        <svg lucideTrash2></svg>
+      </button>
+    }
+  </div>
+  @if (pet.sexo || pet.porte || pet.peso || pet.alergias) {
+    <div class="facts">
+      @if (pet.sexo) {
+        <span>{{ pet.sexo }}</span>
+      }
+      @if (pet.porte) {
+        <span>Porte {{ pet.porte.toLowerCase() }}</span>
+      }
+      @if (pet.peso) {
+        <span>{{ weight.format(pet.peso) }} kg</span>
+      }
+      @if (pet.alergias) {
+        <span class="warning"><svg lucideTriangleAlert></svg>Alergias ou restrições</span>
+      }
+    </div>
+  }
+  <dl>
+    <div>
+      <dt><svg lucideUserRound></svg>Tutor</dt>
+      <dd>{{ pet.tutor }}</dd>
+    </div>
+    <div>
+      <dt><svg lucideCalendarDays></svg>Última visita</dt>
+      <dd>{{ pet.ultima_visita || 'Sem registro' }}</dd>
+    </div>
+  </dl>
+  <div class="buttons">
+    <button class="outline" [disabled]="busy" (click)="edit.emit()">Ver ficha</button>
+    <button [disabled]="busy" (click)="schedule.emit()">
+      <svg lucideCalendarPlus></svg>Agendar
+    </button>
+  </div>
+</article>

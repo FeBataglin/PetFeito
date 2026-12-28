@@ -1,11 +1,16 @@
 {
-  "name": "petshop-agenda",
+  "name": "petfeito",
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
     "start": "ng build && wrangler pages dev",
     "build": "ng build",
-    "watch": "ng build --watch --configuration development"
+    "watch": "ng build --watch --configuration development",
+    "demo": "node --env-file=.dev.vars scripts/demo.mjs",
+    "demo:mensal": "node --env-file=.dev.vars scripts/demo-mensal.mjs",
+    "loja": "node --env-file-if-exists=.dev.vars scripts/loja.mjs",
+    "whatsapp": "node --env-file=.dev.vars scripts/whatsapp.mjs",
+    "master": "node --env-file=.dev.vars scripts/master.mjs"
   },
   "private": true,
   "packageManager": "npm@12.2.2",
@@ -16,7 +21,10 @@
     "@angular/forms": "^21.2.0",
     "@angular/platform-browser": "^21.2.0",
     "@angular/router": "^21.2.0",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@lucide/angular": "^1.92.0",
     "@neondatabase/serverless": "^1.2.2",
+    "jose": "^6.3.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

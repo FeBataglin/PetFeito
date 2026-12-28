@@ -1,0 +1,63 @@
+.suggestions h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.suggestions h2 svg {
+  width: 34px;
+  height: 34px;
+  padding: 6px;
+  border-radius: 11px;
+  background: var(--secondary);
+  color: var(--active-text);
+}
+.suggestions details {
+  font-size: 0.87rem;
+  color: var(--muted);
+}
+.suggestions summary {
+  cursor: pointer;
+  padding-block: 7px;
+  font-weight: 600;
+}
+.suggestions details[open] {
+  flex-basis: 100%;
+}
+.suggestions p {
+  margin: 6px 0 0;
+  font-size: 0.94rem;
+}
+.suggestions article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 24px;
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+  margin-top: 17px;
+}
+.suggestions h3 {
+  font-size: 1.02rem;
+  margin: 0;
+}
+.suggestions small {
+  margin-top: 6px;
+  font-size: 0.85rem;
+}
+.suggestions button,
+.topic-header button {
+  font-size: 0.87rem;
+  padding: 10px 13px;
+}
+.topic-header {
+  border-inline-start: 4px solid var(--accent);
+  padding-block: 16px;
+}
+@container (max-width: 650px) {
+  .suggestions article {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .suggestions .title-line {
+    gap: 4px;
+  }
+}

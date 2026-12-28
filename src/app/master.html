@@ -1,0 +1,285 @@
+@if (!logged) {
+  <main class="login">
+    <section class="card auth">
+      <div class="brand">
+        <span><svg lucidePawPrint></svg></span>PetFeito
+      </div>
+      @if (loaded) {
+        <h1>{{ activation ? 'Criar superadministrador' : 'Acesso à plataforma' }}</h1>
+        <form ngNativeValidate (ngSubmit)="login()">
+          <label
+            >E-mail<input
+              type="email"
+              name="email"
+              autocomplete="username"
+              [(ngModel)]="email"
+              required
+              maxlength="200"
+          /></label>
+          <label
+            >Senha<span class="password">
+              <input
+                [type]="visible ? 'text' : 'password'"
+                name="senha"
+                [autocomplete]="activation ? 'new-password' : 'current-password'"
+                minlength="8"
+                maxlength="200"
+                required
+                [(ngModel)]="password"
+              />
+              <button
+                type="button"
+                class="link"
+                [attr.aria-label]="visible ? 'Ocultar senha' : 'Mostrar senha'"
+                (click)="visible = !visible"
+              >
+                @if (visible) {
+                  <svg lucideEyeOff></svg>
+                } @else {
+                  <svg lucideEye></svg>
+                }
+              </button> </span
+          ></label>
+          @if (activation) {
+            <label
+              >Confirmar senha<input
+                [type]="visible ? 'text' : 'password'"
+                name="confirmacao"
+                autocomplete="new-password"
+                required
+                [(ngModel)]="confirmPassword"
+            /></label>
+          }
+          <button [disabled]="busy">{{ activation ? 'Ativar painel' : 'Entrar' }}</button>
+        </form>
+      } @else {
+        <p>Carregando…</p>
+      }
+      @if (error) {
+        <p role="alert">{{ error }}</p>
+      }
+    </section>
+  </main>
+} @else {
+  <div class="top">
+    <header>
+      <div class="brand">
+        <span><svg lucidePawPrint></svg></span>PetFeito
+      </div>
+      <button class="link" (click)="logout()" [disabled]="busy">
+        <svg lucideLogOut></svg>Sair
+      </button>
+    </header>
+  </div>
+  <main class="overview">
+    <header>
+      <h1>Estabelecimentos</h1>
+      <button [disabled]="busy" (click)="open('new')"><svg lucidePlus></svg>Nova loja</button>
+    </header>
+    <section class="totals" aria-label="Resumo de lojas">
+      <div>
+        <small>Total de lojas</small><strong>{{ stores.length }}</strong>
+      </div>
+      <div>
+        <small>Ativas</small><strong>{{ active }}</strong>
+      </div>
+      <div>
+        <small>Aguardando ativação</small><strong>{{ pending }}</strong>
+      </div>
+      <div>
+        <small>Suspensas</small><strong>{{ suspended }}</strong>
+      </div>
+    </section>
+    <app-list
+      #storeList
+      label="lojas"
+      placeholder="Buscar loja, responsável, e-mail ou WhatsApp"
+      [items]="filtered"
+      [describe]="storeFields"
+      [size]="8"
+    >
+      <select
+        listFilter
+        aria-label="Filtrar por situação"
+        [(ngModel)]="filter"
+        (ngModelChange)="storeList.page.set(1)"
+      >
+        <option value="">Todas as situações</option>
+        <option>Ativa</option>
+        <option>Aguardando ativação</option>
+        <option>Convite expirado</option>
+        <option>Suspensa</option>
+      </select>
+      @if (error && !dialog) {
+        <p role="alert">{{ error }}</p>
+      }
+      <section class="card list">
+        @for (store of storeList.rows(); track store.slug) {
+          <article>
+            <div>
+              <h2>{{ store.nome }}</h2>
+              <span
+                class="tag"
+                [class.off]="store.suspensa"
+                [class.pending]="!store.ativa && !store.suspensa"
+                >{{ status(store) }}</span
+              >
+              @if (store.ativa && !store.configurada && !store.suspensa) {
+                <small>Configuração inicial pendente</small>
+              }
+              <div class="links">
+                <a [href]="'/' + store.slug + '/admin'" target="_blank" rel="noopener"
+                  >Administração</a
+                >
+                <a [href]="'/' + store.slug" target="_blank" rel="noopener">Página do tutor</a>
+              </div>
+            </div>
+            <div>
+              @if (store.email) {
+                <strong>{{ store.responsavel }}</strong><small>{{ store.email }}</small>
+                <small>+{{ store.whatsapp }}</small>
+              } @else {
+                <small>Sem responsável cadastrado</small>
+              }
+            </div>
+            <dl>
+              <div>
+                <dt>Administradores</dt>
+                <dd>{{ store.admins }}</dd>
+              </div>
+              <div>
+                <dt>Tutores</dt>
+                <dd>{{ store.tutores }}</dd>
+              </div>
+              <div>
+                <dt>Pets</dt>
+                <dd>{{ store.pets }}</dd>
+              </div>
+              <div>
+                <dt>Agendamentos</dt>
+                <dd>{{ store.agendamentos }}</dd>
+              </div>
+            </dl>
+            <div class="buttons">
+              @if (!store.suspensa && !store.email) {
+                <button class="outline" [disabled]="busy" (click)="open('new', store)">
+                  Definir responsável
+                </button>
+              } @else if (!store.ativa && !store.suspensa) {
+                <button class="outline" [disabled]="busy" (click)="open('resend', store)">
+                  Reenviar convite
+                </button>
+              }
+              <button
+                class="link"
+                [class.danger]="!store.suspensa"
+                [disabled]="busy"
+                (click)="open('status', store)"
+              >
+                {{ store.suspensa ? 'Reativar' : 'Suspender' }}
+              </button>
+            </div>
+          </article>
+        } @empty {
+          <p>
+            {{
+              stores.length ? 'Nenhuma loja corresponde à busca.' : 'Cadastre sua primeira loja.'
+            }}
+          </p>
+        }
+      </section>
+    </app-list>
+  </main>
+  @if (dialog) {
+    <div class="overlay" (keydown.escape)="!busy && close()" (click)="onBackdrop($event)">
+      <section role="dialog" aria-modal="true" aria-label="Gerenciar loja" class="card modal">
+        <header>
+          <h2>
+            {{
+              dialog === 'new'
+                ? selected
+                  ? 'Definir responsável'
+                  : 'Nova loja'
+                : selected?.nome || draft.nome
+            }}
+          </h2>
+          <button class="link" [disabled]="busy" aria-label="Fechar" (click)="close()">
+            <svg lucideX></svg>
+          </button>
+        </header>
+        @if (result) {
+          <app-invitation [invite]="result" />
+        } @else {
+          <form ngNativeValidate (ngSubmit)="save()">
+            @if (dialog === 'new') {
+              <label
+                >Nome do pet shop<input
+                  required
+                  name="nome"
+                  maxlength="60"
+                  [(ngModel)]="draft.nome"
+              /></label>
+              <label
+                >Identificador<input
+                  required
+                  name="slug"
+                  [readOnly]="!!selected"
+                  minlength="2"
+                  maxlength="40"
+                  pattern="[a-z0-9][a-z0-9\-]{1,39}"
+                  placeholder="amigo-fiel"
+                  [(ngModel)]="draft.slug"
+                />
+                <small>Endereço da loja · /{{ draft.slug || 'amigo-fiel' }}</small>
+              </label>
+              <label
+                >Responsável<input
+                  required
+                  name="responsavel"
+                  maxlength="100"
+                  [(ngModel)]="draft.responsavel"
+              /></label>
+              <label
+                >E-mail de ativação<input
+                  type="email"
+                  required
+                  name="email"
+                  [(ngModel)]="draft.email"
+              /></label>
+              <label
+                >WhatsApp com DDD<input
+                  type="tel"
+                  required
+                  name="whatsapp"
+                  [(ngModel)]="draft.whatsapp"
+              /></label>
+              <button [disabled]="busy">
+                {{ selected ? 'Gerar convite' : 'Criar loja e gerar convite' }}
+              </button>
+            } @else if (dialog === 'resend') {
+              <p>
+                O convite anterior será invalidado. O novo link de {{ selected?.email }} valerá por
+                48 horas.
+              </p>
+              <button [disabled]="busy">Gerar novo convite</button>
+            } @else {
+              <p>
+                {{
+                  selected?.suspensa
+                    ? 'Os usuários poderão entrar novamente na loja.'
+                    : 'A suspensão encerra as sessões da loja e pausa os envios de WhatsApp.'
+                }}
+              </p>
+              <button [disabled]="busy">
+                {{ selected?.suspensa ? 'Confirmar reativação' : 'Confirmar suspensão' }}
+              </button>
+            }
+          </form>
+        }
+        @if (error) {
+          <p role="alert">{{ error }}</p>
+        }
+      </section>
+    </div>
+  }
+}

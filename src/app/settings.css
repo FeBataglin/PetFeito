@@ -1,0 +1,129 @@
+.settings {
+  grid-template-columns: minmax(326px, 0.76fr) minmax(0, 1.24fr);
+  grid-template-areas: 'identity theme' 'hours theme' 'save theme';
+  grid-template-rows: auto 1fr auto;
+  gap: 20px;
+}
+.settings .card {
+  padding: 22px;
+}
+.identity,
+.hours {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+.identity {
+  grid-area: identity;
+}
+.hours {
+  grid-area: hours;
+}
+.settings app-theme-editor {
+  grid-area: theme;
+}
+.identity h2,
+.hours h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.logo-selection {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.logo-selection img,
+.logo-selection > span {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  background: var(--primary);
+  color: var(--button-text);
+  flex: none;
+  border-radius: 18px;
+  object-fit: contain;
+}
+.logo-selection > span svg {
+  width: 32px;
+  height: 32px;
+}
+.logo-selection button {
+  font-size: 0.84rem;
+  padding: 9px 11px;
+}
+.logo-selection small {
+  margin-top: 6px;
+  font-size: 0.77rem;
+}
+.logo-selection .link {
+  padding: 5px 0;
+}
+.logo-selection .outline svg {
+  width: 16px;
+  height: 16px;
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 10px;
+}
+.week button {
+  font-size: 0.8rem;
+  padding: 11px 0;
+}
+.hours label,
+.hours strong {
+  font-size: 0.86rem;
+}
+.hours input {
+  padding: 10px 8px;
+}
+.settings .save-settings {
+  grid-area: save;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+@media (min-width: 1131px) {
+  .save-settings button {
+    flex: auto;
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 1130px) {
+  .settings {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas: 'identity' 'theme' 'hours' 'save';
+    max-width: 720px;
+  }
+}
+@media (max-width: 520px) {
+  .settings {
+    gap: 14px;
+  }
+  .settings .card {
+    padding: 16px;
+  }
+  .week {
+    gap: 4px;
+  }
+  .week button {
+    font-size: 0.74rem;
+  }
+  .save-settings button {
+    font-size: 0.85rem;
+    padding-inline: 10px;
+    flex: auto;
+  }
+  .settings .save-settings {
+    gap: 7px;
+  }
+  .logo-selection {
+    gap: 10px;
+  }
+}

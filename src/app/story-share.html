@@ -1,0 +1,61 @@
+<button type="button" class="outline create" (click)="open()">
+  <svg lucideShare2></svg> Compartilhar Story
+</button>
+<dialog
+  #dialog
+  [attr.aria-label]="'Story de ' + report.pet"
+  (close)="clear()"
+  (click)="$event.target === dialog ? dialog.close() : null"
+  (keydown.escape)="$event.stopPropagation()"
+>
+  <div class="sheet">
+    <div class="art">
+      @if (output(); as image) {
+        <img [src]="image.url" [alt]="'Prévia do Story de ' + report.pet" />
+      } @else {
+        <span aria-live="polite">{{ error() ? 'Imagem indisponível' : 'Criando imagem…' }}</span>
+      }
+    </div>
+    <section>
+      <button class="link close" type="button" aria-label="Fechar Story" (click)="dialog.close()">
+        <svg lucideX></svg>
+      </button>
+      <h2>Story de {{ report.pet }}</h2>
+      <small>PNG · 1080 × 1920 · 9:16</small>
+      @if (photos.length > 1) {
+        <div class="options" role="group" aria-label="Foto do Story">
+          @for (photo of photos; track $index) {
+            <button
+              type="button"
+              [disabled]="sharing()"
+              [attr.aria-label]="'Usar foto ' + ($index + 1)"
+              [attr.aria-pressed]="selected() === $index"
+              (click)="choose($index)"
+            >
+              <img [src]="photo" alt="" />
+            </button>
+          }
+        </div>
+      }
+      @if (error()) {
+        <small role="alert">{{ error() }}</small>
+        @if (!output()) {
+          <button type="button" (click)="choose(selected())">Tentar novamente</button>
+        }
+      }
+      @if (output(); as image) {
+        @if (image.shareable) {
+          <button type="button" [disabled]="sharing()" (click)="share()">
+            <svg lucideShare2></svg>Compartilhar
+          </button>
+        }
+        <a [class.secondary]="image.shareable" [download]="image.file.name" [href]="image.url"
+          ><svg lucideDownload></svg>Baixar imagem</a
+        >
+        @if (!image.shareable) {
+          <small>Após baixar, escolha a imagem na galeria ao criar um Story no Instagram.</small>
+        }
+      }
+    </section>
+  </div>
+</dialog>

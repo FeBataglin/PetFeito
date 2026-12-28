@@ -1,0 +1,98 @@
+<div class="filters">
+  <div class="field">
+    <svg lucideSearch aria-hidden="true"></svg>
+    <input
+      type="search"
+      #searchBox
+      [value]="query()"
+      maxlength="120"
+      autocomplete="off"
+      [attr.aria-label]="'Buscar ' + label()"
+      [placeholder]="placeholder()"
+      (input)="search(searchBox.value)"
+      (keydown.enter)="$event.preventDefault()"
+    />
+    @if (query()) {
+      <button
+        type="button"
+        class="link"
+        [attr.aria-label]="'Limpar busca de ' + label()"
+        (click)="search(''); searchBox.focus()"
+      >
+        <svg lucideX></svg>
+      </button>
+    }
+  </div>
+  <ng-content select="[listFilter]" />
+  <span class="count" aria-live="polite">
+    @if (remote.isLoading()) {
+      Buscando…
+    } @else if (!remote.error()) {
+      @if (pageCount() > 1) {
+        {{ rows().length > 1 ? start() + 1 + '–' : '' }}{{ start() + rows().length }} de
+        {{ total() }}
+      } @else {
+        {{ total() }} {{ total() === 1 ? 'resultado' : 'resultados' }}
+      }
+    }
+  </span>
+</div>
+@if (remote.error()) {
+  <div class="card feedback" role="alert">
+    <span>{{ remote.error()?.message }}</span>
+    <button class="outline" type="button" (click)="remote.reload()">Tentar novamente</button>
+  </div>
+} @else if (remote.isLoading()) {
+  <div class="loading" aria-hidden="true"></div>
+} @else if (!total() && query().trim()) {
+  <div class="card feedback">
+    <span>Nenhum resultado para “{{ query().trim() }}”.</span>
+    <button type="button" class="outline" (click)="search(''); searchBox.focus()">
+      Limpar busca
+    </button>
+  </div>
+} @else {
+  <ng-content />
+}
+@if (pageCount() > 1) {
+  <div
+    class="pager"
+    [class.long]="pageCount() > 5"
+    role="group"
+    [attr.aria-label]="'Paginação de ' + label()"
+  >
+    <button
+      type="button"
+      class="outline"
+      aria-label="Página anterior"
+      [disabled]="page() <= 1"
+      (click)="change(page() - 1)"
+    >
+      <svg lucideChevronLeft></svg>
+    </button>
+    @for (n of numbers(); track $index) {
+      @if (n) {
+        <button
+          type="button"
+          [class.outline]="n !== page()"
+          [attr.aria-label]="'Página ' + n"
+          [attr.aria-current]="page() === n ? 'page' : null"
+          (click)="change(n)"
+        >
+          {{ n }}
+        </button>
+      } @else {
+        <span aria-hidden="true">…</span>
+      }
+    }
+    <button
+      type="button"
+      class="outline"
+      aria-label="Próxima página"
+      [disabled]="page() >= pageCount()"
+      (click)="change(page() + 1)"
+    >
+      <svg lucideChevronRight></svg>
+    </button>
+  </div>
+}

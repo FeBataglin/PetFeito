@@ -1,0 +1,7 @@
+BEGIN;
+
+ALTER TABLE pets ADD COLUMN IF NOT EXISTS ativo boolean NOT NULL DEFAULT true;
+ALTER TABLE mensagens ADD COLUMN IF NOT EXISTS erro text;
+ALTER TABLE lojas ADD COLUMN IF NOT EXISTS whatsapp_worker_em timestamptz;
+
+COMMIT;

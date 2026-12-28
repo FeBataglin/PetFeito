@@ -1,10 +1,1819 @@
-<main>
-  <header>Agenda do pet shop</header>
-  <section aria-labelledby="connection">
-    <h1 id="connection">Conexão com a agenda</h1>
-    <p aria-live="polite">{{ message() }}</p>
-    <button type="button" [disabled]="checking()" (click)="checkConnection()">
-      {{ checking() ? 'Verificando…' : 'Verificar conexão' }}
-    </button>
-  </section>
-</main>
+<ng-template #brand>
+  <div class="brand">
+    @if (shop?.logo) {
+      <img [src]="shop?.logo" alt="" />
+    } @else {
+      <span><svg lucidePawPrint></svg></span>
+    }
+    <div class="store-name">
+      {{ shop?.nome || 'PetFeito' }}
+      @if (shop && shop.nome.toLowerCase() !== 'petfeito') {
+        <small>por <strong>PetFeito</strong></small>
+      }
+    </div>
+  </div>
+</ng-template>
+
+@if (!user || !data) {
+  <main class="login">
+    <section class="card auth">
+      <ng-container [ngTemplateOutlet]="brand" />
+      @if (!shop || user) {
+        @if (!error) {
+          <p>Carregando…</p>
+        } @else {
+          <button (click)="reload()">Tentar novamente</button>
+          @if (invite) {
+            <a class="tutor-access" [href]="adminUrl">Voltar ao login</a>
+          }
+        }
+      } @else if (!shop.ativa && !invite) {
+        <h1>Loja em preparação</h1>
+        <p>
+          {{
+            tutorPortal
+              ? 'O cadastro será liberado após a ativação da loja.'
+              : 'Abra o convite enviado ao responsável para ativar a loja.'
+          }}
+        </p>
+      } @else {
+        <h1>
+          {{
+            register
+              ? invite
+                ? 'Ativar acesso administrativo'
+                : 'Criar conta de tutor'
+              : tutorPortal
+                ? 'Entrar como tutor'
+                : 'Acesso administrativo'
+          }}
+        </h1>
+        @if (invite && !googleStep) {
+          <small>{{
+            googleOnly
+              ? 'Use a conta Google vinculada ao e-mail deste convite.'
+              : existingAccount
+                ? 'Use sua senha atual do PetFeito ou entre com o Google.'
+                : 'Confira seus dados e crie uma senha ou entre com o Google do e-mail convidado.'
+          }}</small>
+        } @else if (register && !googleStep) {
+          <small
+            >Já usa o PetFeito em outra loja? Cadastre-se aqui com o mesmo e-mail e senha ou use o
+            Google.</small
+          >
+        }
+        @if (googleStep === 'link' || googleNeedsPassword) {
+          <small
+            >Digite sua senha atual do PetFeito uma vez para vincular esta conta ao Google.</small
+          >
+        }
+        <form ngNativeValidate (ngSubmit)="login()">
+          @if (register) {
+            <label
+              >Nome completo<input
+                name="nome"
+                autocomplete="name"
+                required
+                maxlength="100"
+                [(ngModel)]="auth.nome"
+            /></label>
+            <label
+              >WhatsApp com DDD<input
+                name="whatsapp"
+                type="tel"
+                placeholder="(11) 99999-9999"
+                autocomplete="tel"
+                required
+                [(ngModel)]="auth.whatsapp"
+            /></label>
+          }
+          <label
+            >E-mail<input
+              name="email"
+              type="email"
+              [autocomplete]="register ? 'email' : 'username'"
+              required
+              [readOnly]="!!googleStep || !!invite"
+              [(ngModel)]="auth.email"
+          /></label>
+          @if ((!googleStep && !googleOnly) || googleStep === 'link' || googleNeedsPassword) {
+            <div class="password-field">
+              <label for="senha">Senha</label>
+              <div>
+                <input
+                  id="senha"
+                  name="senha"
+                  [type]="showPassword ? 'text' : 'password'"
+                  minlength="8"
+                  maxlength="200"
+                  [autocomplete]="
+                    register && !existingAccount && !googleNeedsPassword
+                      ? 'new-password'
+                      : 'current-password'
+                  "
+                  required
+                  [(ngModel)]="auth.senha"
+                  (input)="mismatch = false"
+                />
+                <button
+                  class="link"
+                  type="button"
+                  [attr.aria-label]="showPassword ? 'Ocultar senha' : 'Mostrar senha'"
+                  (click)="showPassword = !showPassword"
+                >
+                  @if (showPassword) {
+                    <svg lucideEyeOff></svg>
+                  } @else {
+                    <svg lucideEye></svg>
+                  }
+                </button>
+              </div>
+            </div>
+          }
+          @if (register && !googleStep && !existingAccount) {
+            <div class="password-field">
+              <label for="confirmacao">Confirmar senha</label>
+              <div>
+                <input
+                  id="confirmacao"
+                  name="confirmacao"
+                  [type]="showConfirmation ? 'text' : 'password'"
+                  required
+                  maxlength="200"
+                  autocomplete="new-password"
+                  [(ngModel)]="confirmation"
+                  (input)="mismatch = false"
+                  [attr.aria-invalid]="mismatch"
+                  [attr.aria-describedby]="mismatch ? 'erro-confirmacao' : null"
+                />
+                <button
+                  class="link"
+                  type="button"
+                  [attr.aria-label]="
+                    showConfirmation
+                      ? 'Ocultar confirmação de senha'
+                      : 'Mostrar confirmação de senha'
+                  "
+                  (click)="showConfirmation = !showConfirmation"
+                >
+                  @if (showConfirmation) {
+                    <svg lucideEyeOff></svg>
+                  } @else {
+                    <svg lucideEye></svg>
+                  }
+                </button>
+              </div>
+              @if (mismatch) {
+                <p id="erro-confirmacao" role="alert">As senhas não coincidem.</p>
+              }
+            </div>
+          }
+          @if (register && tutorPortal) {
+            <small>As confirmações e os lembretes da agenda usam seu WhatsApp.</small>
+            <label class="check"
+              ><input type="checkbox" name="avisos" [(ngModel)]="auth.avisos" /> Quero receber
+              avisos da loja</label
+            >
+            <label class="check"
+              ><input type="checkbox" name="promocoes" [(ngModel)]="auth.promocoes" /> Quero receber
+              promoções</label
+            >
+          }
+          <div class="login-options">
+            <label class="check">
+              <input type="checkbox" name="permanecer" [(ngModel)]="staySignedIn" />
+              Permanecer conectado
+            </label>
+            @if (!googleStep && !register) {
+              <label class="check">
+                <input
+                  type="checkbox"
+                  name="lembrar"
+                  [ngModel]="rememberEmail"
+                  (ngModelChange)="$event ? (rememberEmail = true) : setRememberEmail(false)"
+                />
+                Lembrar meu e-mail
+              </label>
+            }
+          </div>
+          @if (!googleOnly) {
+            <button [disabled]="busy">
+              {{
+                busy
+                  ? 'Aguarde…'
+                  : googleStep === 'link'
+                    ? 'Vincular e entrar'
+                    : invite
+                      ? 'Ativar acesso'
+                      : register
+                        ? 'Cadastrar'
+                        : 'Entrar'
+              }}
+            </button>
+          }
+        </form>
+        @if (googleStep) {
+          <button class="link" [disabled]="busy" (click)="cancelGoogle()">Voltar ao login</button>
+        } @else {
+          @if (googleClientId) {
+            <app-google-button [clientId]="googleClientId" (credential)="googleLogin($event)" />
+          } @else if (local || googleOnly) {
+            <small>Login com Google aguardando configuração.</small>
+          }
+          @if (tutorPortal) {
+            <button class="link" [disabled]="busy" (click)="switchAuthMode()">
+              {{ register ? 'Já tenho uma conta' : 'Criar conta de tutor' }}
+            </button>
+            <a class="tutor-access" [href]="adminUrl">Acesso administrativo</a>
+          } @else if (!invite) {
+            <a class="tutor-access" [href]="tutorUrl">Acesso do tutor</a>
+          }
+        }
+      }
+      @if (error) {
+        <p role="alert">{{ error }}</p>
+      }
+    </section>
+  </main>
+} @else {
+  <ng-template #navigation>
+    <aside id="navigation">
+      <ng-container [ngTemplateOutlet]="brand" />
+      <nav aria-label="Menu">
+        @for (tab of pages; track tab) {
+          <button
+            [class.active]="page === tab"
+            [attr.aria-current]="page === tab ? 'page' : null"
+            [attr.aria-label]="tab"
+            [attr.title]="compact && !mobile() ? tab : null"
+            [disabled]="busy"
+            (click)="go(tab)"
+          >
+            @switch (tab) {
+              @case ('Agenda') {
+                <svg lucideCalendarDays></svg>
+              }
+              @case ('Pets') {
+                <svg lucidePawPrint></svg>
+              }
+              @case ('Tutores') {
+                <svg lucideUsers></svg>
+              }
+              @case ('Serviços') {
+                <svg lucideScissors></svg>
+              }
+              @case ('Avaliações') {
+                <svg lucideStar></svg>
+              }
+              @case ('Boletins') {
+                <svg lucideBookHeart></svg>
+              }
+              @case ('Comunicados') {
+                <svg lucideMegaphone></svg>
+              }
+              @case ('Equipe') {
+                <svg lucideUserRoundCog></svg>
+              }
+              @case ('Minha conta') {
+                <svg lucideCircleUserRound></svg>
+              }
+              @case ('Configurações') {
+                <svg lucideSettings></svg>
+              }
+            }
+            <span>{{ tab }}</span>
+            @if (!admin && tab === 'Avaliações' && data.avaliacoesPendentes) {
+              <span
+                class="pending-count"
+                [title]="data.avaliacoesPendentes + ' atendimentos para avaliar'"
+                >{{ data.avaliacoesPendentes }}</span
+              >
+            }
+          </button>
+        }
+      </nav>
+      <div class="profile">
+        <button
+          class="link"
+          (click)="go('Minha conta')"
+          title="Minha conta"
+          [disabled]="busy"
+          [attr.aria-label]="admin ? 'Minha conta' : 'Perfil de ' + user.nome"
+        >
+          <svg lucideCircleUserRound></svg
+          ><span
+            >{{ user.nome }}<small>{{ admin ? 'Administrador' : 'Tutor' }}</small></span
+          >
+        </button>
+        <button aria-label="Sair" title="Sair" class="link" (click)="logout()">
+          <svg lucideLogOut></svg>
+        </button>
+      </div>
+    </aside>
+  </ng-template>
+  <div class="layout" [inert]="editor === 'avaliar'" [class.compact]="compact && !mobile()">
+    @if (mobile()) {
+      <div class="mobile-bar">
+        <button
+          type="button"
+          class="link"
+          aria-label="Abrir menu"
+          aria-haspopup="dialog"
+          aria-controls="menu-drawer"
+          (click)="drawer.showModal()"
+        >
+          <svg lucideMenu></svg>
+        </button>
+        <ng-container [ngTemplateOutlet]="brand" />
+      </div>
+      <dialog
+        #drawer
+        id="menu-drawer"
+        aria-label="Menu da loja"
+        (click)="$event.target === drawer && drawer.close()"
+      >
+        <button
+          class="link drawer-close"
+          autofocus
+          aria-label="Fechar menu"
+          (click)="drawer.close()"
+        >
+          <svg lucideX></svg>
+        </button>
+        <ng-container [ngTemplateOutlet]="navigation" />
+      </dialog>
+    } @else {
+      <div class="sidebar">
+        <button
+          type="button"
+          class="menu-toggle"
+          aria-controls="navigation"
+          [attr.aria-expanded]="!compact"
+          [attr.aria-label]="compact ? 'Expandir menu' : 'Recolher menu'"
+          [title]="compact ? 'Expandir menu' : 'Recolher menu'"
+          (click)="toggleMenu()"
+        >
+          @if (compact) {
+            <svg lucideChevronRight></svg>
+          } @else {
+            <svg lucideChevronLeft></svg>
+          }
+        </button>
+        <ng-container [ngTemplateOutlet]="navigation" />
+      </div>
+    }
+    <main class="workspace" [attr.aria-busy]="busy">
+      <header>
+        <h1>{{ page }}</h1>
+        @switch (page) {
+          @case ('Agenda') {
+            <button [disabled]="busy" (click)="startBooking()">
+              <svg lucidePlus></svg> Agendar
+            </button>
+          }
+          @case ('Pets') {
+            <button (click)="editPet()" [disabled]="busy"><svg lucidePlus></svg> Novo pet</button>
+          }
+          @case ('Serviços') {
+            <button (click)="editService()" [disabled]="busy">
+              <svg lucidePlus></svg> Novo serviço
+            </button>
+          }
+        }
+      </header>
+      @if (page === 'Agenda') {
+        <div class="toolbar">
+          <div class="date">
+            <button class="link" aria-label="Dia anterior" [disabled]="busy" (click)="shift(-1)">
+              <svg lucideChevronLeft></svg>
+            </button>
+            <app-date
+              label="Dia da agenda"
+              [required]="true"
+              [value]="day"
+              [disabled]="busy"
+              (chosen)="selectDay($event)"
+            />
+            <button class="link" aria-label="Próximo dia" [disabled]="busy" (click)="shift(1)">
+              <svg lucideChevronRight></svg>
+            </button>
+          </div>
+          <button class="outline" (click)="selectDay(today)" [disabled]="busy">Hoje</button>
+        </div>
+      }
+      @switch (page) {
+        @case ('Agenda') {
+          <app-list
+            #agenda
+            label="agendamentos"
+            placeholder="Buscar pet, tutor, serviço ou horário"
+            [items]="data.agenda"
+            [describe]="bookingFields"
+            [size]="0"
+          >
+            <div class="card list appointment-list">
+              @for (item of agenda.rows(); track item.id) {
+                @let pending = item.estado === 'agendado';
+                @let confirmed = item.estado === 'confirmado';
+                @let began = started(item);
+                @let manage = (pending || confirmed) && (admin || !began);
+                @let canReview = !admin && item.estado === 'concluido' && !item.avaliado;
+                <div class="row appointment" [class.can-review]="canReview">
+                  <div class="hour">
+                    {{ time(item.inicio) }}<small>até {{ time(item.fim) }}</small>
+                  </div>
+                  <div class="appointment-info">
+                    <strong>{{ item.pet }}</strong><span>{{ item.servico }}</span>
+                    <small>{{ item.tutor }}</small>
+                  </div>
+                  <span
+                    class="tag"
+                    [class.off]="item.estado === 'cancelado'"
+                    [class.awaiting]="pending"
+                  >
+                    {{ labels[item.estado] }}
+                  </span>
+                  @if (canReview) {
+                    <button class="rate-visit" [disabled]="busy" (click)="startReview(item)">
+                      <svg lucideStar></svg>Avaliar
+                    </button>
+                  } @else if (manage) {
+                    <button
+                      #trigger
+                      type="button"
+                      class="link more-actions"
+                      [attr.aria-label]="'Ações de ' + item.pet + ' às ' + time(item.inicio)"
+                      title="Ações do atendimento"
+                      aria-haspopup="dialog"
+                      [disabled]="busy"
+                      (click)="openActions(actions, trigger)"
+                    >
+                      <svg lucideEllipsis></svg>
+                    </button>
+                    <dialog
+                      #actions
+                      class="booking-options"
+                      [attr.aria-label]="'Ações de ' + item.pet + ' às ' + time(item.inicio)"
+                      (click)="$event.target === actions && actions.close()"
+                    >
+                      <section>
+                        <header>
+                          <div>
+                            <strong>{{ item.pet }} · {{ time(item.inicio) }}</strong>
+                            <small>{{ item.servico }}</small>
+                            <small>{{ item.tutor }}</small>
+                          </div>
+                          <button
+                            type="button"
+                            class="link"
+                            aria-label="Fechar ações"
+                            (click)="actions.close()"
+                          >
+                            <svg lucideX></svg>
+                          </button>
+                        </header>
+                        @if (pending) {
+                          <button
+                            class="link"
+                            [disabled]="busy"
+                            (click)="actions.close(); reviewExisting(item)"
+                          >
+                            <svg lucideCalendarCheck></svg>Confirmar agendamento
+                          </button>
+                        } @else if (admin && began) {
+                          <button
+                            class="link"
+                            [disabled]="busy"
+                            (click)="actions.close(); state(item, 'concluido')"
+                          >
+                            <svg lucideCircleCheck></svg>Concluir
+                          </button>
+                        }
+                        @if (admin && item.pet_ativo) {
+                          <button
+                            class="link"
+                            [disabled]="busy"
+                            (click)="actions.close(); startReschedule(item)"
+                          >
+                            <svg lucideCalendarClock></svg>Reagendar
+                          </button>
+                        }
+                        <button
+                          class="link danger"
+                          [disabled]="busy"
+                          (click)="actions.close(); selected = item; editor = 'cancelar'"
+                        >
+                          <svg lucideCalendarX></svg>Cancelar
+                        </button>
+                      </section>
+                    </dialog>
+                  }
+                </div>
+              } @empty {
+                <div class="empty">
+                  <svg lucideCalendarDays></svg>
+                  <h2>Nenhum agendamento neste dia</h2>
+                  @if (admin && !data.servicos.length) {
+                    <button class="outline" (click)="go('Serviços')">Cadastrar serviços</button>
+                  } @else if (!admin && !data.pets.length) {
+                    <button class="outline" (click)="editPet()">Cadastrar meu pet</button>
+                  }
+                </div>
+              }
+            </div>
+          </app-list>
+        }
+        @case ('Pets') {
+          <app-list
+            #pets
+            label="pets"
+            [placeholder]="
+              admin ? 'Buscar pet, tutor, raça ou espécie' : 'Buscar pet, raça ou espécie'
+            "
+            [load]="petsPage"
+            [version]="data"
+            [size]="6"
+          >
+            <div class="tiles">
+              @for (p of pets.rows(); track p.id) {
+                <app-pet-card
+                  [pet]="p"
+                  [photo]="photo(p.id, 0, p.foto)"
+                  [admin]="admin"
+                  [busy]="busy"
+                  (edit)="editPet(p)"
+                  (schedule)="startBooking(p)"
+                  (remove)="askRemoval(p)"
+                />
+              } @empty {
+                <p>Nenhum pet cadastrado.</p>
+              }
+            </div>
+          </app-list>
+        }
+        @case ('Tutores') {
+          <div class="actions">
+            <a class="portal" [href]="tutorUrl + '#cadastro'" target="_blank" rel="noopener"
+              >Cadastrar tutor</a
+            >
+            <a class="portal" [href]="tutorUrl" target="_blank" rel="noopener"
+              >Abrir visão do tutor</a
+            >
+          </div>
+          <app-list
+            #tutors
+            label="tutores"
+            placeholder="Buscar nome, e-mail ou WhatsApp"
+            [items]="data.tutores"
+            [describe]="contactFields"
+          >
+            <section class="card list">
+              @for (t of tutors.rows(); track t.id) {
+                <div class="row">
+                  <div class="grow">
+                    <strong>{{ t.nome }}</strong><small>{{ t.email }} · +{{ t.whatsapp }}</small>
+                  </div>
+                  <div class="actions">
+                    <button class="outline" (click)="editPet(undefined, t)">Vincular pet</button>
+                    <button
+                      class="link danger"
+                      [disabled]="busy"
+                      [attr.aria-label]="'Excluir tutor ' + t.nome"
+                      (click)="askRemoval(t)"
+                    >
+                      Excluir
+                    </button>
+                  </div>
+                </div>
+              } @empty {
+                <p>Os tutores poderão criar uma conta no endereço da loja.</p>
+              }
+            </section>
+          </app-list>
+        }
+        @case ('Serviços') {
+          <app-list
+            #services
+            label="serviços"
+            placeholder="Buscar serviço ou duração"
+            [items]="data.servicos"
+            [describe]="serviceFields"
+            [size]="0"
+          >
+            <section class="card list">
+              @for (s of services.rows(); track s.id) {
+                <div class="row">
+                  <div class="grow">
+                    <strong>{{ s.nome }}</strong><small
+                      >{{ s.minutos }} min · {{ s.ativo ? 'Ativo' : 'Inativo' }}</small
+                    >
+                  </div>
+                  <button class="outline" (click)="editService(s)">Editar</button>
+                </div>
+              } @empty {
+                <p>Cadastre o primeiro serviço de banho ou tosa para abrir a agenda.</p>
+              }
+            </section>
+          </app-list>
+        }
+        @case ('Avaliações') {
+          @if (admin) {
+            <div class="analysis-filters">
+              <label
+                >Mês do atendimento
+                <select [(ngModel)]="reviewMonth" (ngModelChange)="reviewList.page.set(1)">
+                  <option value="">Todos os meses</option>
+                  @for (
+                    m of reviewList.summary()?.meses ?? (reviewMonth ? [reviewMonth] : []);
+                    track m
+                  ) {
+                    <option [value]="m">{{ monthLabel(m) }}</option>
+                  }
+                </select>
+              </label>
+              <label
+                >Serviço
+                <select [(ngModel)]="reviewService" (ngModelChange)="reviewList.page.set(1)">
+                  <option value="">Todos os serviços</option>
+                  @for (s of data.servicos; track s.id) {
+                    <option [value]="s.id">{{ s.nome }}</option>
+                  }
+                </select>
+              </label>
+              @if (reviewMonth || reviewService) {
+                <button
+                  class="outline"
+                  (click)="reviewMonth = ''; reviewService = ''; reviewList.page.set(1)"
+                >
+                  Limpar filtros
+                </button>
+              }
+            </div>
+            @if (reviewTopic; as topic) {
+              <section class="card topic-header title-line">
+                <div>
+                  <small>Avaliações relacionadas</small>
+                  <h2>{{ topic.titulo }}</h2>
+                </div>
+                <button class="outline" (click)="focusReviews(reviewList)">
+                  <svg lucideChevronLeft aria-hidden="true"></svg> Voltar à análise
+                </button>
+              </section>
+            }
+          } @else {
+            <div>
+              <h2>Como foi o atendimento?</h2>
+              <p>
+                Escolha uma visita concluída. Só a equipe da loja verá suas notas e seu comentário.
+              </p>
+            </div>
+          }
+          <app-list
+            #reviewList
+            label="avaliações"
+            [load]="reviewsPage"
+            [version]="[data, reviewMonth, reviewService, reviewTopic]"
+            [size]="6"
+            [placeholder]="admin ? 'Buscar nas avaliações' : 'Buscar pet, serviço ou data'"
+          >
+            @if (admin) {
+              @if (!reviewTopic && reviewList.summary(); as stats) {
+                <section class="card analysis">
+                  <div class="title-line">
+                    <div>
+                      <h2>Experiência dos tutores</h2>
+                      <small
+                        >Resultados privados da loja · {{ reviewList.total() }}
+                        {{ reviewList.total() === 1 ? 'avaliação' : 'avaliações' }}</small
+                      >
+                    </div>
+                    <strong class="attention">{{ stats.revisar }} com nota até 3</strong>
+                  </div>
+                  <div class="charts">
+                    @for (metric of ['Atendimento', 'Serviço']; track metric; let i = $index) {
+                      @let mean = i ? stats.qualidade : stats.atendimento;
+                      @let bars = i ? stats.dist_servico : stats.dist_atendimento;
+                      <div>
+                        <div class="metric">
+                          <span>{{ metric }}</span><strong
+                            >{{ mean === null ? '—' : mean.toFixed(1).replace('.', ',') }}
+                            <small>de 5</small></strong
+                          >
+                        </div>
+                        @for (level of levels; track level; let pos = $index) {
+                          <div class="bar">
+                            <span class="level">{{ level }} <span>★</span></span>
+                            <div>
+                              <i
+                                [style.width.%]="(100 * bars[pos]) / (reviewList.total() || 1)"
+                              ></i>
+                            </div>
+                            <span>{{ bars[pos] }}</span>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
+                </section>
+                @if (reviewList.total()) {
+                  <section class="card suggestions" aria-label="Sugestões de melhoria">
+                    <div class="title-line">
+                      <h2><svg lucideLightbulb aria-hidden="true"></svg>Sugestões de melhoria</h2>
+                      <details>
+                        <summary>Como funciona?</summary>
+                        <p>
+                          O PetFeito procura expressões nos comentários e destaca até três temas.
+                          Têm mais peso os relatos de tutores diferentes e as visitas com alguma
+                          nota até 3. Uma avaliação pode aparecer em mais de um tema.
+                        </p>
+                        <p>
+                          Se nenhum tema for identificado, usamos as notas até 3 para indicar o que
+                          revisar. Confira os relatos antes de decidir. A análise considera todas as
+                          páginas dos resultados filtrados.
+                        </p>
+                      </details>
+                    </div>
+                    @for (tip of stats.sugestoes; track tip.id) {
+                      <article>
+                        <div>
+                          <h3>{{ tip.titulo }}</h3>
+                          <p>{{ tip.acao }}</p>
+                          @if (tip.tutores) {
+                            <small>
+                              {{ tip.tutores }} {{ tip.tutores === 1 ? 'tutor' : 'tutores' }} ·
+                              {{
+                                tip.baixas === 0
+                                  ? 'Todas as notas acima de 3'
+                                  : tip.baixas === 1
+                                    ? '1 visita com nota até 3'
+                                    : tip.baixas + ' visitas com nota até 3'
+                              }}
+                            </small>
+                          } @else {
+                            <small
+                              >Notas de até 3 estrelas em
+                              {{ tip.id === 'servico' ? 'serviço' : 'atendimento' }}</small
+                            >
+                          }
+                        </div>
+                        <button
+                          class="outline"
+                          type="button"
+                          (click)="focusReviews(reviewList, tip)"
+                        >
+                          Ver {{ tip.total }} {{ tip.total === 1 ? 'avaliação' : 'avaliações' }}
+                          <svg lucideChevronRight aria-hidden="true"></svg>
+                        </button>
+                      </article>
+                    } @empty {
+                      <p>
+                        As notas estão acima de 3 e não identificamos um tema específico para
+                        revisar. Confira os comentários para conhecer as preferências dos tutores.
+                      </p>
+                    }
+                  </section>
+                }
+              }
+              <h2>Notas e comentários</h2>
+            }
+            <section class="card list">
+              @for (v of reviewList.rows(); track v.id) {
+                <article class="row">
+                  <div class="grow">
+                    <strong>{{ v.pet }} · {{ v.servico }}</strong>
+                    <small
+                      >{{ bookingDate(v.inicio) }} · {{ time(v.inicio) }}
+                      @if (admin) {
+                        · {{ v.tutor }}
+                      }
+                    </small>
+                  </div>
+                  @if (admin) {
+                    <div class="review-ratings">
+                      <div>
+                        <small>Atendimento</small
+                        ><app-pet-rating label="Atendimento" [value]="v.atendimento" />
+                      </div>
+                      <div>
+                        <small>Serviço</small
+                        ><app-pet-rating label="Serviço" [value]="v.qualidade" />
+                      </div>
+                    </div>
+                    @if (v.comentario) {
+                      <p class="comment">{{ v.comentario }}</p>
+                    }
+                  } @else {
+                    <button [disabled]="busy" (click)="startReview(v)">Avaliar</button>
+                  }
+                </article>
+              } @empty {
+                <p>
+                  {{
+                    admin
+                      ? 'Nenhuma avaliação para este período e serviço.'
+                      : 'Nenhum atendimento aguardando avaliação.'
+                  }}
+                </p>
+              }
+            </section>
+          </app-list>
+        }
+        @case ('Boletins') {
+          @if (admin) {
+            <div class="month-header">
+              <div class="report-tabs" role="group" aria-label="Boletins mensais">
+                @for (tab of reportTabs; track tab) {
+                  <button
+                    [class.link]="tab !== reportTab"
+                    [attr.aria-pressed]="reportTab === tab"
+                    (click)="reportTab = tab; resetReportPage()"
+                  >
+                    {{ tab }}
+                  </button>
+                }
+              </div>
+              @if (reportTab !== 'Histórico') {
+                <div class="date period">
+                  <button class="link" aria-label="Mês anterior" (click)="changeMonth(-1)">
+                    <svg lucideChevronLeft></svg>
+                  </button>
+                  <strong>{{ monthLabel(month) }}</strong>
+                  <button
+                    class="link"
+                    aria-label="Próximo mês"
+                    [disabled]="month >= today.slice(0, 7)"
+                    (click)="changeMonth(1)"
+                  >
+                    <svg lucideChevronRight></svg>
+                  </button>
+                </div>
+              }
+            </div>
+          }
+          @if (admin && reportTab === 'Para criar') {
+            <div>
+              <h2>Boletins mensais</h2>
+              <small
+                >Um boletim por pet no mês. Os pets com atendimentos concluídos aparecem
+                primeiro.</small
+              >
+            </div>
+            <app-list
+              #pendingReports
+              label="pets do mês"
+              placeholder="Buscar pet, tutor ou serviço"
+              [load]="monthlyPage"
+              [version]="[data, month]"
+              [size]="8"
+            >
+              <section class="card list">
+                @for (item of pendingReports.rows(); track item.pet_id) {
+                  <div class="row monthly-row">
+                    <div class="grow">
+                      <strong>{{ item.pet }}</strong>
+                      <small>Tutor · {{ item.tutor }}</small>
+                    </div>
+                    <div class="visits">
+                      @if (item.visitas) {
+                        <strong
+                          >{{ item.visitas }}
+                          {{ item.visitas === 1 ? 'atendimento' : 'atendimentos' }}</strong
+                        >
+                        <small>{{ item.servicos }}</small>
+                      } @else {
+                        <small>Sem atendimento no mês</small>
+                      }
+                    </div>
+                    <button
+                      [disabled]="busy"
+                      [class.outline]="!item.visitas"
+                      (click)="openReport(item)"
+                    >
+                      Criar boletim
+                    </button>
+                  </div>
+                } @empty {
+                  <p>Não há pets aguardando boletim neste mês.</p>
+                }
+              </section>
+            </app-list>
+          } @else {
+            @if (admin && reportTab === 'Histórico') {
+              <small>Todos os boletins da loja, inclusive os antigos por atendimento.</small>
+            }
+            <app-list
+              #reportList
+              label="boletins"
+              [placeholder]="
+                admin ? 'Buscar pet, tutor, serviço ou data' : 'Buscar pet, serviço ou data'
+              "
+              [load]="reportsPage"
+              [version]="[data, month, reportTab]"
+              [size]="3"
+            >
+              @for (b of reportList.rows(); track b.id) {
+                <app-report-card
+                  [report]="b"
+                  [published]="true"
+                  [shop]="shop!"
+                  [admin]="admin"
+                  [photos]="reportPhotos(b.id, b.quantidade)"
+                />
+              } @empty {
+                <div class="card empty">
+                  <svg lucideBookHeart></svg>
+                  <h2>Nenhum boletim publicado</h2>
+                  <p>As fotos e as notas de cada mês aparecerão aqui.</p>
+                </div>
+              }
+            </app-list>
+          }
+        }
+        @case ('Comunicados') {
+          @if (admin) {
+            @if (data.whatsapp; as status) {
+              <div class="card delivery">
+                <header>
+                  <h2>WhatsApp</h2>
+                  <button class="outline" (click)="refreshMessages()" [disabled]="busy">
+                    Atualizar
+                  </button>
+                </header>
+                @if (!status.imediato && !status.agendador) {
+                  <p>
+                    A loja está sem conexão com a API do WhatsApp. Em Últimas mensagens, use
+                    <strong>Abrir no WhatsApp</strong> e, depois de enviar, selecione
+                    <strong>Já enviei</strong>.
+                  </p>
+                } @else if (!status.agendador) {
+                  <p>
+                    Envio imediato configurado. O agendador de lembretes não foi detectado nos
+                    últimos 5 minutos.
+                  </p>
+                } @else {
+                  <p>Agendador ativo nos últimos 5 minutos.</p>
+                }
+                <small>Mensagens com envio pendente agora · {{ status.pendentes }}</small>
+                <div class="whatsapp-test">
+                  <div>
+                    <strong>Teste de confirmação</strong>
+                    <small>Seu WhatsApp · +{{ user.whatsapp }}</small>
+                    @if (status.teste) {
+                      <small>Envia um teste imediato sem criar uma reserva.</small>
+                    } @else {
+                      <small
+                        >Teste manual. Abra a conversa e toque em Enviar no WhatsApp. Essa opção não
+                        testa a automação.</small
+                      >
+                    }
+                  </div>
+                  @if (status.teste) {
+                    <button [disabled]="busy" (click)="testWhatsapp()">Enviar teste agora</button>
+                  } @else {
+                    <a
+                      class="portal"
+                      [href]="whatsappLink(user.whatsapp)"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      >Abrir teste no WhatsApp</a
+                    >
+                  }
+                </div>
+              </div>
+            }
+            <form class="card" ngNativeValidate (ngSubmit)="save('comunicar', campaign, '')">
+              <h2>Novo comunicado</h2>
+              <label
+                >Tipo<select
+                  name="tipo"
+                  [(ngModel)]="campaign.tipo"
+                  (ngModelChange)="changeAudience()"
+                >
+                  <option value="aviso">Aviso</option>
+                  <option value="promocao">Promoção</option>
+                </select></label
+              >
+              <label
+                >Mensagem<textarea
+                  name="texto"
+                  required
+                  maxlength="450"
+                  [(ngModel)]="campaign.texto"
+                ></textarea>
+              </label>
+              <label class="check"
+                ><input
+                  type="checkbox"
+                  name="todos"
+                  [(ngModel)]="campaign.todos"
+                  (ngModelChange)="campaign.ids = []"
+                />
+                Todos os tutores que autorizaram ({{ eligible.length }})</label
+              >
+              @if (!campaign.todos) {
+                <app-list
+                  #recipients
+                  label="destinatários"
+                  placeholder="Buscar destinatário ou WhatsApp"
+                  [items]="eligible"
+                  [describe]="contactFields"
+                  [size]="5"
+                >
+                  <div class="choices">
+                    @for (t of recipients.rows(); track t.id) {
+                      <label class="check"
+                        ><input
+                          type="checkbox"
+                          [checked]="campaign.ids.includes(t.id)"
+                          (change)="toggle(campaign.ids, t.id)"
+                        />{{ t.nome }} · +{{ t.whatsapp }}</label
+                      >
+                    } @empty {
+                      <small>Nenhum tutor autorizou este tipo de mensagem.</small>
+                    }
+                  </div>
+                </app-list>
+              }
+              <button
+                [disabled]="busy || !(campaign.todos ? eligible.length : campaign.ids.length)"
+              >
+                {{ whatsappAvailable ? 'Enviar comunicado' : 'Publicar e enviar manualmente' }} ({{
+                  campaign.todos ? eligible.length : campaign.ids.length
+                }})
+              </button>
+            </form>
+            <h2 id="latest-messages">Últimas mensagens</h2>
+          }
+          <app-list
+            #messageList
+            label="mensagens"
+            [placeholder]="
+              admin ? 'Buscar mensagem, tipo ou destinatário' : 'Buscar mensagem, tipo ou data'
+            "
+            [load]="messagesPage"
+            [version]="data"
+            [size]="8"
+          >
+            <section class="card list">
+              @for (m of messageList.rows(); track m.id) {
+                <div class="row">
+                  <div class="grow">
+                    <div class="message-title">
+                      <strong
+                        >{{ labels[m.momento || m.tipo] }} ·
+                        {{ admin ? m.destinatario : format(m.criado_em) }}</strong
+                      >
+                      @if (admin) {
+                        <span
+                          class="tag"
+                          [class.awaiting]="m.estado === 'pendente' && !m.futura"
+                          [class.off]="m.estado === 'falha' || m.estado === 'ignorada'"
+                          >{{
+                            m.estado === 'pendente' && m.futura
+                              ? 'Programada'
+                              : m.contato && !whatsappAvailable
+                                ? 'Envio manual disponível'
+                                : labels[m.estado]
+                          }}</span
+                        >
+                      }
+                    </div>
+                    <p>{{ m.texto }}</p>
+                    @if (admin) {
+                      <small>{{ bookingDate(m.enviar_em) }} às {{ time(m.enviar_em) }}</small>
+                      @if (m.contato && data.whatsapp?.imediato) {
+                        <button
+                          class="outline message-actions"
+                          [disabled]="busy"
+                          (click)="sendWhatsapp(m)"
+                        >
+                          Enviar agora
+                        </button>
+                      } @else if (m.contato && !whatsappAvailable) {
+                        <div class="actions message-actions">
+                          <a
+                            class="portal"
+                            [href]="whatsappLink(m.contato, m)"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            >Abrir no WhatsApp</a
+                          >
+                          <button class="outline" [disabled]="busy" (click)="markManual(m)">
+                            Já enviei
+                          </button>
+                        </div>
+                      }
+                      @if (m.erro) {
+                        <small>{{ m.erro }}</small>
+                      }
+                    }
+                  </div>
+                </div>
+              } @empty {
+                <p>Nenhuma mensagem até agora.</p>
+              }
+            </section>
+          </app-list>
+        }
+        @case ('Equipe') {
+          @if (user.responsavel) {
+            <form class="card" ngNativeValidate (ngSubmit)="inviteMember()">
+              <h2>Convidar administrador</h2>
+              <small
+                >O acesso vale apenas para esta loja. Só o responsável pode gerenciar a
+                equipe.</small
+              >
+              <label
+                >Nome completo<input
+                  name="nome"
+                  required
+                  maxlength="100"
+                  [(ngModel)]="teammate.nome"
+              /></label>
+              <label
+                >E-mail<input
+                  name="email"
+                  type="email"
+                  maxlength="200"
+                  required
+                  [(ngModel)]="teammate.email"
+              /></label>
+              <label
+                >WhatsApp com DDD<input
+                  name="whatsapp"
+                  type="tel"
+                  required
+                  placeholder="(11) 99999-9999"
+                  [(ngModel)]="teammate.whatsapp"
+              /></label>
+              <button [disabled]="busy">Gerar convite</button>
+            </form>
+            @if (teamInvite) {
+              <section class="card"><app-invitation [invite]="teamInvite" /></section>
+            }
+            <h2>Administradores</h2>
+            <app-list
+              #members
+              label="administradores"
+              placeholder="Buscar nome, e-mail ou situação"
+              [items]="team"
+              [describe]="memberFields"
+              [size]="8"
+            >
+              <section class="card list">
+                @for (member of members.rows(); track member.email) {
+                  <div class="row">
+                    <div class="grow">
+                      <strong>{{ member.nome }}</strong>
+                      <small>{{ member.email }} · {{ member.situacao }}</small>
+                    </div>
+                    @if (!member.id) {
+                      <button class="outline" [disabled]="busy" (click)="inviteMember(member)">
+                        Reenviar convite
+                      </button>
+                    }
+                    @if (member.situacao !== 'Responsável') {
+                      <button class="link" [disabled]="busy" (click)="removeMember(member)">
+                        {{ member.id ? 'Desativar' : 'Revogar' }}
+                      </button>
+                    }
+                  </div>
+                }
+              </section>
+            </app-list>
+          }
+        }
+        @case ('Configurações') {
+          @if (!shop?.configurada) {
+            <div class="card">
+              <h2>Boas-vindas ao PetFeito</h2>
+              <p>Confira a identidade e os horários da loja. Após salvar, cadastre os serviços.</p>
+            </div>
+          }
+          <form
+            class="settings"
+            ngNativeValidate
+            (ngSubmit)="save('configurar', settings, 'Configurações salvas.')"
+          >
+            <section class="card identity">
+              <h2>Identidade da loja</h2>
+              <div class="logo-selection">
+                @if (settings.logo) {
+                  <img [src]="settings.logo" alt="Logo da loja" />
+                } @else {
+                  <span><svg lucidePawPrint></svg></span>
+                }
+                <div>
+                  <input
+                    #logo
+                    hidden
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    (change)="files($event, 'logo')"
+                  />
+                  <button type="button" class="outline" [disabled]="busy" (click)="logo.click()">
+                    <svg lucideUpload></svg>{{ settings.logo ? 'Trocar logo' : 'Adicionar logo' }}
+                  </button>
+                  @if (settings.logo) {
+                    <button type="button" class="link danger" (click)="settings.logo = null">
+                      Remover logo
+                    </button>
+                  } @else {
+                    <small>JPG, PNG ou WebP</small>
+                  }
+                </div>
+              </div>
+              <label
+                >Nome da loja<input required name="nome" maxlength="60" [(ngModel)]="settings.nome"
+              /></label>
+            </section>
+            <app-theme-editor
+              class="card"
+              [shop]="settings"
+              [saved]="shop!"
+              (changed)="applyTheme(settings)"
+            />
+            <section class="card hours">
+              <h2>Funcionamento</h2>
+              <div class="pair">
+                <label
+                  >Abertura<input
+                    required
+                    name="abertura"
+                    type="time"
+                    [(ngModel)]="settings.abertura"
+                /></label>
+                <label
+                  >Fechamento<input
+                    required
+                    name="fechamento"
+                    type="time"
+                    [(ngModel)]="settings.fechamento"
+                /></label>
+              </div>
+              <div>
+                <strong>Dias de atendimento</strong>
+                <div class="week" role="group" aria-label="Dias de atendimento">
+                  @for (d of days; track d) {
+                    <button
+                      type="button"
+                      [attr.aria-pressed]="settings.dias.includes($index)"
+                      [class.outline]="!settings.dias.includes($index)"
+                      (click)="toggle(settings.dias, $index)"
+                    >
+                      {{ d }}
+                    </button>
+                  }
+                </div>
+              </div>
+              <small>Horário de Brasília · Uma reserva por vez</small>
+            </section>
+            <div class="save-settings">
+              <button type="button" [disabled]="busy" class="outline" (click)="resetSettings()">
+                Descartar
+              </button>
+              <button [disabled]="busy">Salvar configurações</button>
+            </div>
+          </form>
+        }
+        @case ('Minha conta') {
+          <form class="card" ngNativeValidate (ngSubmit)="save('perfil', account, 'Dados salvos.')">
+            <h2>Dados pessoais</h2>
+            <label
+              >Nome<input
+                required
+                name="nome"
+                maxlength="100"
+                autocomplete="name"
+                [(ngModel)]="account.nome"
+            /></label>
+            <label>E-mail de acesso<input type="email" [value]="account.email" readonly /></label>
+            <label
+              >WhatsApp com DDD<input
+                type="tel"
+                required
+                name="whatsapp"
+                [(ngModel)]="account.whatsapp"
+            /></label>
+            @if (!admin) {
+              <small
+                >As confirmações e os lembretes desta loja usam o número informado acima.</small
+              >
+              <h2>Preferências de contato</h2>
+              <label class="check"
+                ><input type="checkbox" name="avisos" [(ngModel)]="account.avisos" /> Receber avisos
+                da loja</label
+              >
+              <label class="check"
+                ><input type="checkbox" name="promocoes" [(ngModel)]="account.promocoes" /> Receber
+                promoções</label
+              >
+            }
+            <button [disabled]="busy">Salvar alterações</button>
+          </form>
+        }
+      }
+    </main>
+  </div>
+
+  @if (editor) {
+    <div
+      class="overlay"
+      (document:keydown.escape)="!busy && close()"
+      (click)="onBackdropClick($event)"
+    >
+      <section class="card modal" role="dialog" aria-modal="true" aria-labelledby="editor-title">
+        <header>
+          <h2 id="editor-title" tabindex="-1" [attr.autofocus]="editor === 'avaliar' ? '' : null">
+            @switch (editor) {
+              @case ('pet') {
+                {{ pet.id ? 'Ficha do pet' : 'Novo pet' }}
+              }
+              @case ('servico') {
+                Serviço
+              }
+              @case ('avaliar') {
+                {{ reviewPrompt ? 'Como foi a última visita?' : 'Avaliar atendimento' }}
+              }
+              @case ('boletim') {
+                Boletim mensal
+              }
+              @case ('cancelar') {
+                Cancelar agendamento?
+              }
+              @case ('reagendar') {
+                Reagendar atendimento
+              }
+              @case ('confirmar') {
+                {{ moving ? 'Confirmar reagendamento' : 'Confirmar agendamento' }}
+              }
+              @case ('excluir') {
+                Excluir {{ removal?.tipo }}?
+              }
+              @default {
+                Novo agendamento
+              }
+            }
+          </h2>
+          <button class="link" aria-label="Fechar" [disabled]="busy" (click)="close()">
+            <svg lucideX></svg>
+          </button>
+        </header>
+        <ng-template #slotPicker>
+          <div class="date-field">
+            {{ moving ? 'Nova data' : 'Data' }}
+            <app-date
+              [label]="moving ? 'Nova data' : 'Data'"
+              [value]="bookingDay"
+              [required]="true"
+              [min]="today"
+              [disabled]="busy"
+              (chosen)="bookingDay = $event; loadSlots()"
+            />
+          </div>
+          @if (moving || booking.servico_id) {
+            <div>
+              <strong>Horários disponíveis</strong>
+              <small>{{
+                moving
+                  ? 'Escolha o novo horário combinado com o tutor.'
+                  : 'Escolha um horário para revisar e confirmar a reserva.'
+              }}</small>
+            </div>
+            <div class="times">
+              @for (slot of slots; track slot.inicio) {
+                <button
+                  type="button"
+                  [disabled]="busy"
+                  [class.outline]="booking.inicio !== slot.inicio"
+                  (click)="reviewSlot(slot)"
+                >
+                  {{ time(slot.inicio) }}
+                </button>
+              } @empty {
+                <small>{{ busy ? 'Consultando…' : 'Sem horários neste dia.' }}</small>
+              }
+            </div>
+          }
+        </ng-template>
+        @switch (editor) {
+          @case ('reagendar') {
+            @if (moving; as a) {
+              <div class="decision">
+                <div class="booking-review">
+                  <strong>{{ a.pet }} · {{ a.servico }}</strong>
+                  <small>Tutor · {{ a.tutor }}</small>
+                  <div class="inline">
+                    <svg lucideCalendarDays></svg>{{ bookingDate(a.inicio) }} ·
+                    {{ time(a.inicio) }} às {{ time(a.fim) }}
+                  </div>
+                </div>
+                <ng-container [ngTemplateOutlet]="slotPicker" />
+              </div>
+            }
+          }
+          @case ('agendar') {
+            @if (admin && !data.tutores.length) {
+              <div class="decision">
+                <p>Cadastre um tutor antes de reservar um horário.</p>
+                <button (click)="go('Tutores')">Abrir tutores</button>
+              </div>
+            } @else {
+              <div class="decision">
+                @if (admin) {
+                  <app-record-picker
+                    name="tutor"
+                    [items]="data.tutores"
+                    [value]="booking.tutor_id"
+                    [disabled]="busy"
+                    (picked)="chooseTutor($event)"
+                  />
+                }
+                @if (booking.tutor_id) {
+                  @if (bookingPets.length) {
+                    <app-record-picker
+                      name="pet"
+                      [items]="bookingPets"
+                      [value]="booking.pet_id"
+                      [disabled]="busy"
+                      (picked)="booking.pet_id = $event"
+                    />
+                  } @else {
+                    <p>
+                      {{
+                        admin
+                          ? 'Este tutor ainda não tem pets cadastrados.'
+                          : 'Cadastre um pet antes de reservar um horário.'
+                      }}
+                    </p>
+                    <button (click)="editPet(undefined, bookingTutor)">Novo pet</button>
+                  }
+                }
+                @if (booking.pet_id) {
+                  @if (!data.servicos.some(activeService)) {
+                    <p>A loja ainda não tem serviços disponíveis.</p>
+                  } @else {
+                    <label
+                      >Serviço
+                      <select
+                        name="servico"
+                        [(ngModel)]="booking.servico_id"
+                        [disabled]="busy"
+                        (ngModelChange)="loadSlots()"
+                      >
+                        <option value="">Selecione o serviço</option>
+                        @for (s of data.servicos; track s.id) {
+                          @if (s.ativo) {
+                            <option [value]="s.id">{{ s.nome }} · {{ s.minutos }} min</option>
+                          }
+                        }
+                      </select>
+                    </label>
+                    <ng-container [ngTemplateOutlet]="slotPicker" />
+                  }
+                }
+              </div>
+            }
+          }
+          @case ('confirmar') {
+            @if (review; as a) {
+              <div class="decision">
+                <div class="booking-review">
+                  <strong>{{ a.pet }} · {{ a.servico }}</strong>
+                  <small>Tutor · {{ a.tutor }}</small>
+                  @if (moving; as old) {
+                    <div class="schedule-change">
+                      <div>
+                        <small>Horário atual</small><strong>{{ bookingDate(old.inicio) }}</strong
+                        >{{ time(old.inicio) }} às {{ time(old.fim) }}
+                      </div>
+                      <div>
+                        <small>Novo horário</small><strong>{{ bookingDate(a.inicio) }}</strong
+                        >{{ time(a.inicio) }} às {{ time(a.fim) }}
+                      </div>
+                    </div>
+                  } @else {
+                    <div class="inline">
+                      <svg lucideCalendarDays></svg>{{ bookingDate(a.inicio) }} ·
+                      {{ time(a.inicio) }} às {{ time(a.fim) }}
+                    </div>
+                  }
+                </div>
+                @if (moving) {
+                  <p>
+                    Ao confirmar, você libera o horário anterior e confirma o novo para o tutor.
+                  </p>
+                } @else if (!selected) {
+                  <p>O horário só será reservado quando você confirmar.</p>
+                }
+                <div class="actions">
+                  <button class="outline" [disabled]="busy" (click)="backToBooking()">
+                    {{ moving ? 'Voltar aos horários' : selected ? 'Voltar' : 'Alterar dados' }}
+                  </button>
+                  <button [disabled]="busy" (click)="book()">
+                    {{
+                      busy
+                        ? 'Confirmando…'
+                        : moving
+                          ? 'Confirmar reagendamento'
+                          : 'Confirmar agendamento'
+                    }}
+                  </button>
+                </div>
+              </div>
+            }
+          }
+          @case ('cancelar') {
+            @if (selected; as a) {
+              <div class="decision">
+                <p>
+                  {{ a.pet }} · {{ a.servico }} · {{ bookingDate(a.inicio) }} às
+                  {{ time(a.inicio) }}
+                </p>
+                <div class="actions">
+                  <button class="outline" [disabled]="busy" (click)="close()">Voltar</button>
+                  <button (click)="state(a, 'cancelado')" [disabled]="busy">Sim, cancelar</button>
+                </div>
+              </div>
+            }
+          }
+          @case ('excluir') {
+            @if (removal; as record) {
+              <div class="decision">
+                <div>
+                  <strong>{{ record.nome }}</strong><small>{{ record.detalhe }}</small>
+                </div>
+                @if (record.tipo === 'tutor') {
+                  <p>
+                    O tutor poderá se cadastrar novamente com o mesmo e-mail, sem recuperar os pets
+                    excluídos. Os acessos a outras lojas serão mantidos.
+                  </p>
+                  @if (record.pets.length > 6) {
+                    <p>
+                      <strong
+                        >Todos os {{ record.pets.length }} pets do tutor também serão
+                        excluídos</strong
+                      >, inclusive os que não aparecem na página ou na busca atual.
+                    </p>
+                    <app-list
+                      #linkedPets
+                      label="pets vinculados"
+                      placeholder="Buscar pet vinculado"
+                      [items]="record.pets"
+                      [describe]="petName"
+                      [size]="6"
+                    >
+                      <div class="choices">
+                        @for (name of linkedPets.rows(); track $index) {
+                          <span>{{ name }}</span>
+                        }
+                      </div>
+                    </app-list>
+                  } @else if (record.pets.length) {
+                    <p>
+                      Os pets a seguir também serão excluídos desta loja.
+                      <strong>{{ record.pets.join(', ') }}</strong>.
+                    </p>
+                  }
+                }
+                <p>
+                  Os agendamentos em aberto serão cancelados e os envios pendentes serão
+                  interrompidos. O histórico será preservado.
+                </p>
+                <div class="actions">
+                  <button class="outline" [disabled]="busy" (click)="close()">Voltar</button>
+                  <button class="remove-record" [disabled]="busy" (click)="removeRecord()">
+                    Excluir {{ record.tipo }}
+                  </button>
+                </div>
+              </div>
+            }
+          }
+          @case ('servico') {
+            <form ngNativeValidate (ngSubmit)="save('servico', service, 'Serviço salvo.')">
+              <label
+                >Nome<input
+                  name="nome"
+                  required
+                  placeholder="Ex. Banho e tosa"
+                  [(ngModel)]="service.nome"
+              /></label>
+              <label
+                >Duração em minutos<input
+                  type="number"
+                  required
+                  min="5"
+                  max="720"
+                  name="minutos"
+                  [(ngModel)]="service.minutos"
+              /></label>
+              <label class="check"
+                ><input type="checkbox" name="ativo" [(ngModel)]="service.ativo" /> Disponível para
+                agendamento</label
+              >
+              <button [disabled]="busy">Salvar serviço</button>
+            </form>
+          }
+          @case ('pet') {
+            @if (admin && !data.tutores.length) {
+              <p>O tutor precisa criar uma conta na loja para que você possa vincular o pet.</p>
+            } @else {
+              <form ngNativeValidate (ngSubmit)="pet.tutor_id && save('pet', pet, 'Pet salvo.')">
+                @if (admin) {
+                  <app-record-picker
+                    name="tutor"
+                    [items]="data.tutores"
+                    [value]="pet.tutor_id"
+                    [locked]="!!pet.id || resumeBooking"
+                    (picked)="pet.tutor_id = $event"
+                  />
+                }
+                <div class="inline">
+                  @if (pet.novaFoto || pet.foto) {
+                    <img
+                      class="avatar"
+                      [src]="pet.novaFoto || photo(pet.id, 0, pet.foto)"
+                      alt="Foto do pet"
+                    />
+                  }
+                  <div class="grow file-choice">
+                    <strong>Foto do pet</strong>
+                    <input
+                      hidden
+                      #petPhoto
+                      type="file"
+                      accept="image/jpeg,image/webp,image/png"
+                      (change)="files($event, 'pet')"
+                    />
+                    <button
+                      type="button"
+                      class="outline"
+                      [disabled]="busy"
+                      (click)="petPhoto.click()"
+                    >
+                      <svg lucidePlus></svg
+                      >{{ pet.novaFoto || pet.foto ? 'Trocar foto' : 'Selecionar foto' }}
+                    </button>
+                  </div>
+                </div>
+                <div class="pair">
+                  <label>Nome<input name="nome" required [(ngModel)]="pet.nome" /></label>
+                  <label
+                    >Espécie<input
+                      name="especie"
+                      placeholder="Ex: Cachorro"
+                      required
+                      [(ngModel)]="pet.especie"
+                  /></label>
+                  <label
+                    >Raça<input name="raca" placeholder="Ex: Labrador" [(ngModel)]="pet.raca"
+                  /></label>
+                  <label
+                    >Sexo<select name="sexo" [(ngModel)]="pet.sexo">
+                      <option>Fêmea</option>
+                      <option>Macho</option>
+                      <option value="">Não informado</option>
+                    </select></label
+                  >
+                  <div class="date-field">
+                    Nascimento
+                    <app-date
+                      label="Nascimento"
+                      [value]="pet.nascimento"
+                      [max]="today"
+                      (chosen)="pet.nascimento = $event"
+                    />
+                  </div>
+                  <label
+                    >Idade<output>{{ age(pet.nascimento) }}</output></label
+                  >
+                  <label
+                    >Peso em kg<input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      name="peso"
+                      [(ngModel)]="pet.peso"
+                  /></label>
+                  <label
+                    >Porte<select name="porte" [(ngModel)]="pet.porte">
+                      <option>Pequeno</option>
+                      <option>Médio</option>
+                      <option>Grande</option>
+                      <option>Gigante</option>
+                      <option value="">Não informado</option>
+                    </select></label
+                  >
+                  <label>Pelagem e cor<input name="cor" [(ngModel)]="pet.cor" /></label>
+                  <label
+                    >Castração<select name="castrado" [(ngModel)]="pet.castrado">
+                      <option [ngValue]="null">Não informado</option>
+                      <option [ngValue]="true">Sim</option>
+                      <option [ngValue]="false">Não</option>
+                    </select></label
+                  >
+                </div>
+                <label
+                  >Alergias e restrições<input
+                    name="alergias"
+                    maxlength="500"
+                    [(ngModel)]="pet.alergias"
+                /></label>
+                <label
+                  >Cuidados e comportamento<textarea
+                    name="observacoes"
+                    maxlength="1000"
+                    [(ngModel)]="pet.observacoes"
+                  ></textarea>
+                </label>
+                <button [disabled]="busy || !pet.tutor_id">Salvar pet</button>
+              </form>
+            }
+          }
+          @case ('avaliar') {
+            @if (reviewVisit; as visit) {
+              <form (ngSubmit)="submitReview()" class="evaluation">
+                <div class="booking-review">
+                  <strong>{{ visit.pet }} · {{ visit.servico }}</strong
+                  ><small>{{ bookingDate(visit.inicio) }} · {{ time(visit.inicio) }}</small>
+                </div>
+                <div>
+                  <strong>Atendimento da equipe</strong>
+                  <app-pet-rating
+                    [editable]="true"
+                    label="Atendimento"
+                    group="atendimento"
+                    [value]="feedback.atendimento"
+                    (valueChange)="feedback.atendimento = $event"
+                  />
+                </div>
+                <div>
+                  <strong>Qualidade do serviço</strong>
+                  <app-pet-rating
+                    [editable]="true"
+                    label="Serviço"
+                    group="servico"
+                    [value]="feedback.servico"
+                    (valueChange)="feedback.servico = $event"
+                  />
+                </div>
+                <label
+                  >Comentário (opcional)<textarea
+                    name="comentario"
+                    maxlength="1000"
+                    rows="3"
+                    placeholder="O que você gostou? O que a loja pode melhorar?"
+                    [(ngModel)]="feedback.comentario"
+                  ></textarea>
+                </label>
+                <small>Só a equipe da loja verá sua avaliação.</small>
+                <div class="evaluation-actions">
+                  @if (reviewPrompt) {
+                    <button
+                      type="button"
+                      class="link"
+                      [disabled]="busy"
+                      (click)="ignoreReviewPrompt()"
+                    >
+                      Ignorar
+                    </button>
+                  }
+                  <button
+                    type="submit"
+                    [disabled]="busy || !feedback.atendimento || !feedback.servico"
+                  >
+                    Enviar avaliação
+                  </button>
+                </div>
+              </form>
+            }
+          }
+          @case ('boletim') {
+            @if (monthlyPet && shop) {
+              <app-report-editor
+                [draft]="report"
+                [pet]="monthlyPet"
+                [month]="month"
+                [defaults]="data.criterios || []"
+                [services]="data.servicos"
+                (saveModel)="saveModel()"
+                [shop]="shop"
+                [busy]="busy"
+                (addPhotos)="files($event, 'report')"
+                (publish)="publish($event)"
+              />
+            }
+          }
+        }
+      </section>
+    </div>
+  }
+  @if (error || notice) {
+    <div class="toast" [attr.role]="error ? 'alert' : 'status'">
+      <span>{{ error || notice }}</span>
+      <button class="link" aria-label="Fechar notificação" (click)="dismissToast()">
+        <svg lucideX></svg>
+      </button>
+    </div>
+  }
+}

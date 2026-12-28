@@ -1,0 +1,118 @@
+<div class="heading">
+  <h2>Aparência</h2>
+  <button class="link" type="button" (click)="reset()" title="Voltar às cores salvas">
+    <svg lucideRotateCcw></svg>Restaurar cores
+  </button>
+</div>
+<div class="presets" role="group" aria-label="Paletas prontas">
+  @for (item of presets; track item.name) {
+    <button
+      type="button"
+      class="outline"
+      (click)="use(item.colors)"
+      [attr.aria-pressed]="item.name === selected"
+    >
+      <span class="strip" aria-hidden="true">
+        @for (color of item.colors.slice(0, 3); track $index) {
+          <i [style.background-color]="color"></i>
+        }
+      </span>
+      <span
+        >{{ item.name }}
+        @if (item.name === selected) {
+          <svg lucideCheck></svg>
+        }
+      </span>
+    </button>
+  }
+</div>
+<div class="sample" role="img" aria-label="Prévia das cores da loja">
+  <div class="left">
+    <b>
+      @if (shop.logo) {
+        <img [src]="shop.logo" alt="" />
+      } @else {
+        <svg lucidePawPrint></svg>
+      }
+      <span>{{ shop.nome || 'Sua loja' }}</span></b
+    >
+    <span class="active"><svg lucideCalendarDays></svg>Agenda</span>
+    <span><svg lucidePawPrint></svg>Pets</span>
+  </div>
+  <div class="right">
+    <div class="top"><strong>Agenda</strong><span>+ Agendar</span></div>
+    <div class="example">
+      <strong>09:00</strong>
+      <div><b>Mel</b><br />Banho e tosa</div>
+    </div>
+  </div>
+</div>
+<div>
+  <div class="heading">
+    <h3>Personalizar cores</h3>
+    <select
+      aria-label="Quantidade de cores"
+      #countSelect
+      [value]="shop.cores.length"
+      (change)="count(+countSelect.value)"
+    >
+      <option value="3">3 cores</option>
+      <option value="4">4 cores</option>
+      <option value="5">5 cores</option>
+    </select>
+  </div>
+  <small>Toque na amostra ou digite o código da cor.</small>
+</div>
+<div class="colors">
+  @for (c of shop.cores; track $index; let i = $index) {
+    <div>
+      <strong>{{ labels[i] }}</strong>
+      <div class="field">
+        <input
+          #swatch
+          type="color"
+          [value]="c"
+          [attr.aria-label]="'Escolher cor · ' + labels[i]"
+          (input)="update(i, swatch.value)"
+        />
+        <input
+          #hex
+          type="text"
+          required
+          autocomplete="off"
+          spellcheck="false"
+          pattern="#?[a-fA-F0-9]{6}"
+          [value]="edits[i] ?? c.toUpperCase()"
+          [attr.aria-label]="'Código da cor · ' + labels[i]"
+          placeholder="#123ABC"
+          (input)="type(i, hex.value)"
+          (blur)="finish(i)"
+        />
+      </div>
+      @if (!hex.validity.valid) {
+        <small class="error">Use 6 dígitos, como #123ABC.</small>
+      }
+    </div>
+  }
+</div>
+<div class="surfaces">
+  @for (s of surfaces; track s.key) {
+    <label
+      >{{ s.label }}
+      <span>
+        <i [style.background-color]="shop.cores[shop[s.key] - 1] || '#ffffff'"></i>
+        <select
+          #background
+          [attr.aria-label]="s.label"
+          (change)="setBackground(s.key, +background.value)"
+        >
+          <option value="0" [selected]="shop[s.key] === 0">Branco</option>
+          @for (c of shop.cores; track $index; let i = $index) {
+            <option [value]="i + 1" [selected]="shop[s.key] === i + 1">{{ labels[i] }}</option>
+          }
+        </select>
+      </span>
+    </label>
+  }
+</div>
+<small>O fundo da página pode ser clareado e o texto ajustado para manter a leitura.</small>

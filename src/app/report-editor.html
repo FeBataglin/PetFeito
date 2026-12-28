@@ -1,0 +1,253 @@
+<form
+  ngNativeValidate
+  (ngSubmit)="ready && !editing && publish.emit(changed && draft.salvarModelo)"
+>
+  <div class="summary">
+    <div>
+      <strong>{{ pet.pet }} · {{ monthLabel(month) }}</strong>
+      <small>Tutor · {{ pet.tutor }}</small>
+    </div>
+    <button type="button" class="outline" [disabled]="!ready || editing" (click)="togglePreview()">
+      <svg lucideEye></svg>{{ preview ? 'Editar' : 'Ver prévia' }}
+    </button>
+  </div>
+  @if (preview) {
+    <app-report-card [shop]="shop" [report]="example" [photos]="draft.fotos" />
+  } @else {
+    <div>
+      <div class="title">
+        Fotos do mês <small>{{ draft.fotos.length }} de 3</small>
+      </div>
+      <div class="pictures">
+        @for (pic of draft.fotos; track $index) {
+          <div class="thumb">
+            <img [src]="pic" [alt]="'Foto ' + ($index + 1)" />
+            <button
+              type="button"
+              [disabled]="busy"
+              [attr.aria-label]="'Remover foto ' + ($index + 1)"
+              (click)="draft.fotos.splice($index, 1)"
+            >
+              <svg lucideX></svg>
+            </button>
+          </div>
+        }
+        @if (draft.fotos.length < 3) {
+          <input
+            hidden
+            #files
+            type="file"
+            multiple
+            accept="image/jpeg,image/webp,image/png"
+            (change)="addPhotos.emit($event)"
+          />
+          <button type="button" [disabled]="busy" class="upload" (click)="files.click()">
+            <svg lucideCamera></svg>{{ draft.fotos.length ? 'Adicionar' : 'Adicionar fotos' }}
+          </button>
+        }
+      </div>
+    </div>
+    <div>
+      <div class="title">
+        Notas do mês
+        <button class="link" type="button" (click)="editing = !editing">
+          {{ editing ? 'Voltar às notas' : 'Editar critérios' }}
+        </button>
+      </div>
+      <label
+        >Modelo de notas
+        <select
+          name="modelo"
+          [ngModel]="draft.servico_id"
+          (ngModelChange)="useModel($event)"
+          [disabled]="busy"
+        >
+          <option value="">Padrão da loja</option>
+          @for (s of services; track s.id) {
+            @if (s.ativo) {
+              <option [value]="s.id">{{ s.nome }}</option>
+            }
+          }
+        </select>
+      </label>
+      @if (editing) {
+        <small>Personalize os nomes e remova o que não usar. Escolha até 8 critérios.</small>
+        @for (c of draft.notas; track c; let i = $index) {
+          <div class="edit-name">
+            <input
+              [attr.aria-label]="'Critério ' + (i + 1)"
+              [name]="'nome' + i"
+              maxlength="40"
+              placeholder="Ex.: Conforto na secagem"
+              [(ngModel)]="c.nome"
+              [disabled]="busy"
+            />
+            <button
+              type="button"
+              class="link danger"
+              [disabled]="busy || draft.notas.length === 1"
+              [attr.aria-label]="'Remover critério ' + (i + 1)"
+              (click)="draft.notas.splice(i, 1)"
+            >
+              <svg lucideX></svg>
+            </button>
+          </div>
+        }
+        @if (!validNames) {
+          <small>Preencha cada critério com um nome diferente.</small>
+        }
+        <div class="moods">
+          @if (draft.notas.length < 8) {
+            <button
+              type="button"
+              class="outline"
+              [disabled]="busy"
+              (click)="draft.notas.push({ nome: '', nota: null })"
+            >
+              Adicionar critério
+            </button>
+          }
+          <button type="button" [disabled]="busy || !validNames" (click)="saveModel.emit()">
+            Salvar modelo
+          </button>
+        </div>
+      } @else {
+        <small>Somente as notas preenchidas aparecem no boletim.</small>
+        <div class="scores">
+          @for (c of draft.notas; track c; let i = $index) {
+            <div class="score">
+              <span>{{ c.nome || 'Critério sem nome' }}</span>
+              <app-pet-rating
+                [editable]="true"
+                [label]="c.nome"
+                [group]="'nota' + i"
+                [value]="c.nota"
+                (valueChange)="c.nota = $event"
+              />
+              @if (c.nota) {
+                <button
+                  type="button"
+                  class="link"
+                  [attr.aria-label]="'Limpar nota de ' + c.nome"
+                  (click)="c.nota = null"
+                >
+                  <svg lucideX></svg>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
+      @if (changed) {
+        <label class="check remember"
+          ><input type="checkbox" name="salvarModelo" [(ngModel)]="draft.salvarModelo" />Usar estes
+          critérios nos próximos boletins deste modelo</label
+        >
+      }
+    </div>
+    <div>
+      <div class="title">Humor do pet <small>Opcional</small></div>
+      <div class="moods">
+        @for (mood of moods; track mood) {
+          <button
+            type="button"
+            [class.outline]="custom || draft.humor !== mood"
+            [attr.aria-pressed]="!custom && draft.humor === mood"
+            (click)="selectMood(mood)"
+          >
+            {{ mood }}
+          </button>
+        }
+        <button
+          type="button"
+          [class.outline]="!custom"
+          [attr.aria-pressed]="custom"
+          (click)="toggleCustom()"
+        >
+          Outro
+        </button>
+      </div>
+      @if (custom) {
+        <label class="custom-mood"
+          >Humor personalizado
+          <input
+            type="text"
+            name="humor"
+            maxlength="40"
+            required
+            placeholder="Ex.: Curioso e cheio de energia"
+            [ngModel]="customMood"
+            (ngModelChange)="setCustom($event)"
+          />
+          <small>{{ customMood.length }} de 40 caracteres</small>
+        </label>
+      }
+    </div>
+    <label
+      >Recado para o tutor
+      <textarea
+        name="observacoes"
+        rows="3"
+        placeholder="Conte como foi o mês do pet."
+        maxlength="1000"
+        [(ngModel)]="draft.observacoes"
+      ></textarea>
+    </label>
+    <div class="reminder">
+      <label class="check"
+        ><input
+          #remind
+          type="checkbox"
+          name="lembrar"
+          [checked]="draft.lembrete !== null"
+          (change)="toggleReminder(remind.checked)"
+        />Incluir lembrete para o tutor</label
+      >
+      <small>Somente neste boletim, sem repetição. Não aparece no Story.</small>
+      @if (draft.lembrete !== null) {
+        <div class="moods">
+          @for (item of topics; track item) {
+            <button
+              type="button"
+              [class.outline]="topic !== item"
+              [attr.aria-pressed]="topic === item"
+              (click)="chooseTopic(item)"
+            >
+              {{ item }}
+            </button>
+          }
+        </div>
+        <label
+          >Mensagem do lembrete
+          <textarea
+            rows="3"
+            name="lembrete"
+            maxlength="350"
+            required
+            [(ngModel)]="draft.lembrete"
+            placeholder="Descreva o que a equipe observou e o que gostaria de lembrar."
+          ></textarea>
+        </label>
+      }
+    </div>
+  }
+  @if (!ready && !busy) {
+    <small>
+      @if (!validNames) {
+        Confira os nomes dos critérios.
+      } @else if (draft.lembrete !== null && !draft.lembrete.trim()) {
+        Escreva o lembrete ou desmarque a opção.
+      } @else if (custom && !draft.humor) {
+        Preencha o humor ou desmarque Outro.
+      } @else {
+        Para publicar, adicione uma foto e dê pelo menos uma nota.
+      }
+    </small>
+  }
+  <div class="send">
+    <button type="button" class="outline" [disabled]="!ready || editing" (click)="togglePreview()">
+      {{ preview ? 'Voltar e editar' : 'Prévia' }}
+    </button>
+    <button type="submit" [disabled]="!ready || editing">Publicar para o tutor</button>
+  </div>
+</form>

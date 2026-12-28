@@ -1,0 +1,251 @@
+.decision,
+.delivery,
+.booking-review {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.delivery {
+  gap: 12px;
+}
+.whatsapp-test {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.whatsapp-test > div {
+  flex: 1 1 250px;
+}
+.whatsapp-test .portal,
+.message-actions .portal {
+  font-size: 0.94rem;
+  text-align: center;
+}
+.message-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.tag.awaiting {
+  color: #754005;
+  background: #fff0ce;
+}
+.message-actions {
+  margin-top: 12px;
+  justify-content: flex-start;
+}
+@media (max-width: 540px) {
+  .row .message-actions > * {
+    flex: auto;
+    padding-inline: 12px;
+  }
+}
+.decision .actions {
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 4px;
+}
+.remove-record {
+  background: #a63325;
+  color: white;
+}
+@media (max-width: 540px) {
+  .decision .actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  z-index: 1;
+}
+.sidebar aside {
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.menu-toggle {
+  position: absolute;
+  top: 36px;
+  right: -15px;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--panel-text);
+  box-shadow: 0 2px 6px #10282218;
+}
+.layout.compact {
+  grid-template-columns: 80px minmax(0, 1fr);
+}
+.compact aside {
+  padding-inline: 10px;
+}
+.compact .brand,
+.compact nav button,
+.compact .profile {
+  justify-content: center;
+}
+.compact .brand img {
+  width: 46px;
+  height: 46px;
+}
+.compact .store-name,
+.compact nav span,
+.compact .profile span {
+  display: none;
+}
+.compact .profile {
+  flex-direction: column;
+  gap: 6px;
+}
+.mobile-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 15px;
+  background: var(--menu);
+  color: var(--menu-text);
+  border-bottom: 1px solid var(--line);
+}
+.mobile-bar .brand {
+  font-size: 1.2rem;
+}
+.mobile-bar .brand img {
+  width: 56px;
+  height: 56px;
+}
+.mobile-bar button,
+.drawer-close {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.mobile-bar button svg {
+  width: 25px;
+  height: 25px;
+}
+#menu-drawer {
+  margin: 0;
+  border: none;
+  padding: 0;
+  width: min(320px, 88vw);
+  height: 100dvh;
+  max-height: none;
+  background: var(--menu);
+  color: var(--menu-text);
+  overscroll-behavior: contain;
+}
+#menu-drawer::backdrop {
+  background: #081a2466;
+}
+#menu-drawer aside {
+  min-height: 100%;
+  gap: 22px;
+  padding-top: 16px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+#menu-drawer .brand {
+  min-height: 44px;
+  padding-right: 45px;
+  font-size: 1.2rem;
+}
+#menu-drawer .brand img {
+  width: 64px;
+  height: 64px;
+}
+.drawer-close {
+  position: absolute;
+  right: 10px;
+  top: 16px;
+}
+.store-name {
+  min-width: 0;
+  line-height: 1.2;
+}
+.store-name small {
+  margin-top: 4px;
+  color: inherit;
+  font-size: 0.78rem;
+  letter-spacing: normal;
+}
+.file-choice,
+.date-field {
+  display: grid;
+  gap: 7px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  min-width: 0;
+}
+.file-choice button {
+  justify-self: start;
+}
+.toast {
+  position: fixed;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  right: clamp(14px, 3vw, 40px);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(400px, calc(100vw - 28px));
+  padding: 10px 12px 10px 18px;
+  box-shadow: 0 6px 24px #10282229;
+  border-radius: 18px;
+  font-weight: 600;
+}
+.toast span {
+  overflow-wrap: anywhere;
+}
+.tutor-access {
+  color: inherit;
+  text-align: center;
+  font-weight: 600;
+}
+.portal {
+  border-radius: 10px;
+  padding: 11px 17px;
+  color: var(--button-text);
+  background: var(--primary);
+  font-weight: 650;
+  text-decoration: none;
+}
+.portal:hover {
+  text-decoration: underline;
+}
+.login-options {
+  display: grid;
+  gap: 10px;
+}
+.password-field {
+  display: grid;
+  gap: 7px;
+}
+.password-field div {
+  position: relative;
+}
+.password-field input {
+  padding-right: 48px;
+}
+.password-field button {
+  position: absolute;
+  inset: 2px 2px 2px auto;
+  width: 42px;
+  color: var(--muted);
+}
+.password-field [aria-invalid='true'] {
+  border-color: #963c23;
+}

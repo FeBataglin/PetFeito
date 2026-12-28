@@ -1,0 +1,85 @@
+<article class="card keepsake" [attr.aria-label]="'Boletim de ' + report.pet">
+  <app-report-album #album [photos]="photos" [pet]="report.pet" [mood]="report.humor" />
+  <div class="details">
+    <div class="intro">
+      <div>
+        <div class="visit-date"><svg lucideCalendarDays></svg>{{ date }}</div>
+        <h2>{{ report.pet }}</h2>
+        <p class="service">{{ report.servico }}</p>
+        @if (admin) {
+          <small>Tutor · {{ report.tutor }}</small>
+        }
+      </div>
+      <div class="medal" aria-hidden="true">
+        <svg class="ribbon" viewBox="0 0 72 84">
+          <path d="M16 44 7 80 21 74 30 83 38 49 46 83 55 74 68 80 56 44Z" fill="#e78e23" />
+          <path d="M16 44 7 80 15 76 24 49 49 49 59 76 68 80 56 44Z" fill="#ffc44d" />
+          <path
+            d="M36 2Q42 -1 48 6Q58 4 61 14Q70 18 67 28Q75 36 67 43Q68 54 58 56Q54 66 45 63Q36 71 28 63Q17 66 14 56Q4 54 5 43Q-3 36 5 28Q2 18 12 14Q14 4 25 6Q30 -1 36 2Z"
+            fill="#ffca42"
+          />
+          <circle cx="36" cy="34" r="24" fill="#fff2b5" stroke="#d88719" stroke-width="1.5" />
+        </svg>
+        <svg class="paw" lucidePawPrint></svg>
+      </div>
+    </div>
+    <div class="scores">
+      <h3>{{ report.mes ? 'Como foi o mês' : 'Como foi a visita' }}</h3>
+      @for (c of ratings; track c.nome) {
+        @if (c.nota; as value) {
+          <div class="score">
+            <span>
+              @switch (c.nome) {
+                @default {
+                  <svg lucidePawPrint></svg>
+                }
+                @case ('Banho') {
+                  <svg lucideDroplets></svg>
+                }
+                @case ('Secagem') {
+                  <svg lucideWind></svg>
+                }
+                @case ('Escovação') {
+                  <svg lucideBrush></svg>
+                }
+                @case ('Tosa') {
+                  <svg lucideScissors></svg>
+                }
+              }
+              {{ c.nome }}
+            </span>
+            <app-pet-rating [label]="c.nome" [value]="value" />
+          </div>
+        }
+      }
+    </div>
+    @if (report.observacoes) {
+      <div class="note">
+        <h3><svg lucideMessageCircleHeart></svg> Recado da equipe</h3>
+        <p>{{ report.observacoes }}</p>
+      </div>
+    }
+    @if (report.lembrete) {
+      <div class="note">
+        <h3><svg lucideCalendarDays></svg>Lembrete para o tutor</h3>
+        <p>{{ report.lembrete }}</p>
+      </div>
+    }
+    <footer>
+      @if (shop.logo) {
+        <img [src]="shop.logo" alt="" />
+      }
+      <span
+        >Com carinho, <strong>{{ shop.nome }}</strong></span
+      >
+      @if (published) {
+        <app-story-share
+          [report]="report"
+          [shop]="shop"
+          [photos]="photos"
+          [cover]="album.current"
+        />
+      }
+    </footer>
+  </div>
+</article>
