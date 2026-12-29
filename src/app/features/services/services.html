@@ -1,0 +1,23 @@
+<app-list
+  #services
+  label="serviços"
+  placeholder="Buscar serviço ou duração"
+  [items]="items"
+  [describe]="serviceFields"
+  [size]="0"
+>
+  <section class="card list">
+    @for (s of services.rows(); track s.id) {
+      <div class="row">
+        <div class="grow">
+          <strong>{{ s.nome }}</strong><small
+            >{{ s.minutos }} min · {{ s.ativo ? 'Ativo' : 'Inativo' }}</small
+          >
+        </div>
+        <button class="outline" (click)="edit.emit(s)">Editar</button>
+      </div>
+    } @empty {
+      <p>Cadastre o primeiro serviço de banho ou tosa para abrir a agenda.</p>
+    }
+  </section>
+</app-list>

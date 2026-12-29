@@ -1,0 +1,74 @@
+@if (!shop.configurada) {
+  <div class="card">
+    <h2>Boas-vindas ao PetFeito</h2>
+    <p>Confira a identidade e os horários da loja. Após salvar, cadastre os serviços.</p>
+  </div>
+}
+<form class="settings" ngNativeValidate (ngSubmit)="submitted.emit()">
+  <section class="card identity">
+    <h2>Identidade da loja</h2>
+    <div class="logo-selection">
+      <img
+        [src]="settings.logo || '/marca/petfeito-icone.svg'"
+        [class.custom-logo]="settings.logo"
+        [alt]="settings.logo ? 'Logo da loja' : 'Ícone padrão do PetFeito'"
+      />
+      <div>
+        <input
+          #logo
+          hidden
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          (change)="logoSelected.emit($event)"
+        />
+        <button type="button" class="outline" [disabled]="busy" (click)="logo.click()">
+          <svg lucideUpload></svg>{{ settings.logo ? 'Trocar logo' : 'Adicionar logo' }}
+        </button>
+        @if (settings.logo) {
+          <button type="button" class="link danger" (click)="settings.logo = null">
+            Remover logo
+          </button>
+        } @else {
+          <small>JPG, PNG ou WebP</small>
+        }
+      </div>
+    </div>
+    <label
+      >Nome da loja<input required name="nome" maxlength="60" [(ngModel)]="settings.nome"
+    /></label>
+  </section>
+  <app-theme-editor class="card" [shop]="settings" [saved]="shop" (changed)="preview.emit()" />
+  <section class="card hours">
+    <h2>Funcionamento</h2>
+    <div class="pair">
+      <label
+        >Abertura<input required name="abertura" type="time" [(ngModel)]="settings.abertura"
+      /></label>
+      <label
+        >Fechamento<input required name="fechamento" type="time" [(ngModel)]="settings.fechamento"
+      /></label>
+    </div>
+    <div>
+      <strong>Dias de atendimento</strong>
+      <div class="week" role="group" aria-label="Dias de atendimento">
+        @for (d of days; track d) {
+          <button
+            type="button"
+            [attr.aria-pressed]="settings.dias.includes($index)"
+            [class.outline]="!settings.dias.includes($index)"
+            (click)="toggle(settings.dias, $index)"
+          >
+            {{ d }}
+          </button>
+        }
+      </div>
+    </div>
+    <small>Horário de Brasília · Uma reserva por vez</small>
+  </section>
+  <div class="save-settings">
+    <button type="button" [disabled]="busy" class="outline" (click)="discard.emit()">
+      Descartar
+    </button>
+    <button [disabled]="busy">Salvar configurações</button>
+  </div>
+</form>

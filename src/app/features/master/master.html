@@ -1,0 +1,613 @@
+@if (recovering) {
+  <app-password-recovery
+    profile="master"
+    [email]="email"
+    [token]="resetLink"
+    (back)="backToLogin()"
+  />
+} @else if (!logged) {
+  <main class="login">
+    <section class="card auth">
+      <img class="petfeito-logo" src="/marca/petfeito-logo.svg" alt="PetFeito" />
+      @if (loaded) {
+        <h1>{{ activation ? 'Criar superadministrador' : 'Acesso à plataforma' }}</h1>
+        <form ngNativeValidate (ngSubmit)="login()">
+          <label
+            >E-mail<input
+              type="email"
+              name="email"
+              autocomplete="username"
+              [(ngModel)]="email"
+              required
+              maxlength="200"
+          /></label>
+          <label
+            >Senha<span class="password">
+              <input
+                [type]="visible ? 'text' : 'password'"
+                name="senha"
+                [autocomplete]="activation ? 'new-password' : 'current-password'"
+                minlength="8"
+                maxlength="200"
+                required
+                [(ngModel)]="password"
+              />
+              <button
+                type="button"
+                class="link"
+                [attr.aria-label]="visible ? 'Ocultar senha' : 'Mostrar senha'"
+                (click)="visible = !visible"
+              >
+                @if (visible) {
+                  <svg lucideEyeOff></svg>
+                } @else {
+                  <svg lucideEye></svg>
+                }
+              </button> </span
+          ></label>
+          @if (!activation) {
+            <button
+              type="button"
+              class="link forgot-password"
+              [disabled]="busy"
+              (click)="forgotPassword()"
+            >
+              Esqueci minha senha
+            </button>
+          }
+          @if (activation) {
+            <label
+              >Confirmar senha<input
+                [type]="visible ? 'text' : 'password'"
+                name="confirmacao"
+                autocomplete="new-password"
+                required
+                [(ngModel)]="confirmPassword"
+            /></label>
+          }
+          <button [disabled]="busy">{{ activation ? 'Ativar painel' : 'Entrar' }}</button>
+        </form>
+      } @else {
+        <p>Carregando…</p>
+      }
+      @if (error) {
+        <p role="alert">{{ error }}</p>
+      }
+    </section>
+  </main>
+} @else {
+  <div class="top" [inert]="!!dialog">
+    <header>
+      <img class="petfeito-logo" src="/marca/petfeito-logo.svg" alt="PetFeito" />
+      <div class="tabs" role="navigation" aria-label="Painel da plataforma">
+        <button [attr.aria-current]="!directory ? 'page' : null" (click)="navigate(false)">
+          <svg lucideLayoutDashboard></svg>Visão geral
+        </button>
+        <button [attr.aria-current]="directory ? 'page' : null" (click)="navigate(true)">
+          <svg lucideStore></svg>Lojas
+        </button>
+      </div>
+      <div class="session">
+        <button
+          class="link"
+          title="Atualizar dados"
+          aria-label="Atualizar dados"
+          [disabled]="busy"
+          (click)="reload()"
+        >
+          <svg lucideRefreshCw></svg>
+        </button>
+        <button class="link" (click)="logout()" [disabled]="busy">
+          <svg lucideLogOut></svg>Sair
+        </button>
+      </div>
+    </header>
+  </div>
+  <main class="overview" [inert]="!!dialog" [attr.aria-busy]="busy">
+    <header class="page-heading">
+      <h1>{{ directory ? 'Lojas' : 'Visão geral' }}</h1>
+      <div class="controls">
+        @if (panel.hasDemo) {
+          <label class="check"
+            ><input
+              type="checkbox"
+              [ngModel]="includeDemo"
+              (ngModelChange)="includeDemo = $event; updatePanel()"
+            />Incluir demonstração</label
+          >
+        }
+        <label class="period">
+          <svg lucideCalendarDays aria-hidden="true"></svg>
+          <select
+            aria-label="Período de atividade"
+            [ngModel]="days"
+            (ngModelChange)="days = $event; updatePanel()"
+          >
+            @for (n of [7, 30, 90]; track n) {
+              <option [ngValue]="n">Últimos {{ n }} dias</option>
+            }
+          </select>
+        </label>
+        <button [disabled]="busy" (click)="open('new')"><svg lucidePlus></svg>Nova loja</button>
+      </div>
+    </header>
+    @if (error && !dialog) {
+      <p role="alert">{{ error }}</p>
+    }
+    @if (!directory) {
+      @let now = panel.current;
+      @let prev = panel.previous;
+      <section class="metrics" aria-label="Resumo da plataforma">
+        <button class="card kpi featured" (click)="navigate(true, 'Ativa')">
+          <svg lucidePawPrint aria-hidden="true" class="watermark"></svg>
+          <span>Lojas ativas<svg lucideStore></svg></span>
+          <strong>{{ format.format(panel.active) }}</strong>
+          <small
+            >{{ format.format(panel.portfolio.length) }}
+            {{ panel.portfolio.length === 1 ? 'loja cadastrada' : 'lojas cadastradas' }}
+            <svg lucideArrowRight></svg
+          ></small>
+        </button>
+        <div class="card kpi">
+          <span>Agendamentos<svg lucideCalendarDays></svg></span>
+          <strong>{{ format.format(now.total) }}</strong>
+          <small [title]="'Período anterior · ' + panel.lastRange + ' · ' + prev.total"
+            ><b>{{ difference(now.total, prev.total) }}</b> que no período anterior</small
+          >
+        </div>
+        <div class="card kpi complete">
+          <span>Concluídos<svg lucideCalendarCheck></svg></span>
+          <strong>{{ format.format(now.done) }}</strong>
+          <small [title]="'Período anterior · ' + panel.lastRange + ' · ' + prev.done"
+            ><b>{{ difference(now.done, prev.done) }}</b> que no período anterior</small
+          >
+        </div>
+        <div class="card kpi cancelled">
+          <span>Cancelamentos<svg lucideCalendarX></svg></span>
+          <strong>{{ format.format(now.cancelled) }}</strong>
+          <small>{{
+            now.total
+              ? ((now.cancelled * 100) / now.total).toFixed(1).replace('.', ',') +
+                '% dos agendamentos'
+              : 'Sem agendamentos'
+          }}</small>
+        </div>
+      </section>
+      <div class="panels">
+        <section class="card trend">
+          <header>
+            <h2>Movimento da agenda</h2>
+            <small>{{ panel.range }}</small>
+          </header>
+          <small>Por data do serviço{{ days === 90 ? ' · Grupos de 6 dias' : '' }}</small>
+          @if (now.total) {
+            <div
+              class="plot"
+              role="group"
+              aria-label="Agendamentos por data"
+              (mouseleave)="point = undefined"
+            >
+              @for (value of panel.ticks; track value; let i = $index) {
+                <div class="gridline" [style.top.%]="25 * i">
+                  <span>{{ value }}</span>
+                </div>
+              }
+              @for (bar of panel.chart; track $index; let i = $index) {
+                <button
+                  class="bar"
+                  [class.chosen]="point === bar"
+                  [attr.aria-label]="
+                    bar.range +
+                    ' · ' +
+                    bar.done +
+                    ' concluídos, ' +
+                    bar.open +
+                    ' em aberto e ' +
+                    bar.cancelled +
+                    ' cancelados'
+                  "
+                  (mouseenter)="point = bar"
+                  (focus)="point = bar"
+                  (blur)="point = undefined"
+                  (click)="point = bar"
+                  (keydown.escape)="point = undefined"
+                >
+                  <span class="stack" [style.height.%]="(bar.total * 100) / panel.limit">
+                    <i class="coral" [style.flex-grow]="bar.cancelled"></i>
+                    <i class="gold" [style.flex-grow]="bar.open"></i>
+                    <i class="green" [style.flex-grow]="bar.done"></i>
+                  </span>
+                  @if (
+                    days === 7 || i % (days === 30 ? 5 : 3) === 0 || i === panel.chart.length - 1
+                  ) {
+                    <span
+                      class="axis"
+                      [class.minor]="
+                        !(
+                          i === 0 ||
+                          i === panel.chart.length - 1 ||
+                          i === (days === 30 ? 15 : days === 90 ? 6 : 3)
+                        )
+                      "
+                      >{{ bar.label }}</span
+                    >
+                  }
+                </button>
+              }
+            </div>
+            <div class="legend">
+              <span
+                ><i class="green"></i>Concluídos <b>{{ split.done }}</b></span
+              >
+              <span
+                ><i class="gold"></i>Em aberto <b>{{ split.open }}</b></span
+              >
+              <span
+                ><i class="coral"></i>Cancelados <b>{{ split.cancelled }}</b></span
+              >
+              <strong>{{ point?.range || 'Período todo' }}</strong>
+            </div>
+          } @else {
+            <div class="blank">
+              <svg lucideCalendarDays></svg><strong>Sem agendamentos no período</strong
+              ><small>Experimente ampliar o período de atividade.</small>
+            </div>
+          }
+        </section>
+        <section class="card distribution">
+          <h2>Situação das lojas</h2>
+          <div class="distribution-body">
+            <div class="ring" [style.background]="panel.ring">
+              <div>
+                <strong>{{ panel.portfolio.length }}</strong><small>{{
+                  panel.portfolio.length === 1 ? 'loja' : 'lojas'
+                }}</small>
+              </div>
+            </div>
+            <div class="breakdown">
+              @for (c of panel.counts; track c.label; let i = $index) {
+                <button class="link" (click)="navigate(true, c.label)">
+                  <i [style.background]="panel.colors[i]"></i
+                  >{{ ['Ativas', 'Em ativação', 'Convite expirado', 'Suspensas'][i] }}
+                  <b>{{ c.count }}</b><svg lucideChevronRight></svg>
+                </button>
+              }
+            </div>
+          </div>
+        </section>
+        <section class="card ranking">
+          <header>
+            <h2>Lojas com mais agendamentos</h2>
+            <button class="link" (click)="navigate(true)">
+              Ver todas <svg lucideArrowRight></svg>
+            </button>
+          </header>
+          @if (panel.top.length) {
+            @for (store of panel.top; track store.slug) {
+              <button class="rank link" (click)="open('details', store)">
+                <span class="avatar">{{ initials(store) }}</span>
+                <span class="rank-name"
+                  >{{ store.nome }}
+                  @if (store.slug === demoSlug) {
+                    <em>Demo</em>
+                  }
+                  <span class="track"
+                    ><i [style.width.%]="(100 * store.total) / panel.top[0].total"></i
+                  ></span>
+                </span>
+                <b>{{ format.format(store.total) }}</b><svg lucideChevronRight></svg>
+              </button>
+            }
+          } @else {
+            <p class="quiet">Nenhuma loja com agendamentos neste período.</p>
+          }
+          <div class="audience">
+            <span
+              ><svg lucideUsers></svg><b>{{ format.format(panel.tutores) }}</b>
+              {{ panel.tutores === 1 ? 'tutor' : 'tutores' }}</span
+            >
+            <span
+              ><svg lucidePawPrint></svg><b>{{ format.format(panel.pets) }}</b>
+              {{ panel.pets === 1 ? 'pet' : 'pets' }}</span
+            >
+            <small>Cadastros ativos hoje</small>
+          </div>
+        </section>
+        <section class="card attention">
+          <h2>Pontos de atenção</h2>
+          @for (a of panel.actions; track a.label) {
+            <button class="link" (click)="navigate(true, a.label)">
+              <svg lucideCircleAlert></svg>{{ a.label }}<b>{{ a.count }}</b
+              ><svg lucideChevronRight></svg>
+            </button>
+          } @empty {
+            <div class="all-set">
+              <svg lucideCircleCheck></svg
+              ><strong>{{
+                panel.portfolio.length ? 'Nenhuma pendência identificada' : 'Nenhuma loja no painel'
+              }}</strong>
+              <small>{{
+                panel.portfolio.length
+                  ? 'Convites, configuração e uso da agenda em dia.'
+                  : 'Cadastre uma loja para começar.'
+              }}</small>
+            </div>
+          }
+        </section>
+      </div>
+    } @else {
+      <app-list
+        #storeList
+        label="lojas"
+        placeholder="Buscar loja, responsável, e-mail ou WhatsApp"
+        [items]="filtered"
+        [describe]="storeFields"
+        [size]="8"
+      >
+        <select
+          listFilter
+          aria-label="Filtrar lojas"
+          [(ngModel)]="filter"
+          (ngModelChange)="storeList.page.set(1)"
+        >
+          <option value="">Todas as lojas</option>
+          @for (option of filterOptions; track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
+        <section class="card stores">
+          @if (storeList.rows().length) {
+            <div class="store-line columns">
+              <span>Loja</span><span>Situação</span><span>Tutores</span><span>Pets</span
+              ><span>Agenda · {{ days }} dias</span>
+            </div>
+          }
+          @for (store of storeList.rows(); track store.slug) {
+            <button class="link store-line" (click)="open('details', store)">
+              <span class="identifier"
+                ><span class="avatar">{{ initials(store) }}</span>
+                <span
+                  >{{ store.nome }}
+                  @if (store.slug === demoSlug) {
+                    <em>Demo</em>
+                  }
+                  <small>{{ store.responsavel || 'Sem responsável' }}</small>
+                </span>
+              </span>
+              <span
+                class="tag"
+                [class.off]="store.suspensa"
+                [class.pending]="!store.ativa && !store.suspensa"
+                >{{ status(store) }}</span
+              >
+              <span class="number"><small>Tutores</small>{{ format.format(store.tutores) }}</span>
+              <span class="number"><small>Pets</small>{{ format.format(store.pets) }}</span>
+              <span class="number"
+                ><small>Agenda · {{ days }} dias</small>{{ format.format(store.total) }}</span
+              >
+              <svg lucideChevronRight></svg>
+            </button>
+          } @empty {
+            <p class="quiet">
+              {{
+                panel.portfolio.length
+                  ? 'Nenhuma loja corresponde ao filtro.'
+                  : 'Nenhuma loja para exibir.'
+              }}
+            </p>
+          }
+        </section>
+      </app-list>
+    }
+  </main>
+  @if (dialog) {
+    <div class="overlay" (document:keydown.escape)="!busy && close()" (click)="onBackdrop($event)">
+      <section role="dialog" aria-modal="true" aria-label="Gerenciar loja" class="card modal">
+        <header>
+          <h2>
+            {{
+              dialog === 'new'
+                ? selected
+                  ? 'Definir responsável'
+                  : 'Nova loja'
+                : selected?.nome || draft.nome
+            }}
+          </h2>
+          <button class="link" [disabled]="busy" aria-label="Fechar" (click)="close()">
+            <svg lucideX></svg>
+          </button>
+        </header>
+        @if (result) {
+          <app-invitation [invite]="result" />
+        } @else if (dialog === 'details' && selected) {
+          @let store = selected;
+          <div class="store-detail">
+            <div class="links">
+              <span
+                class="tag"
+                [class.off]="store.suspensa"
+                [class.pending]="!store.ativa && !store.suspensa"
+                >{{ status(store) }}</span
+              >
+              @if (store.ativa && !store.configurada && !store.suspensa) {
+                <small>Configuração inicial pendente</small>
+              }
+              @if (store.slug === demoSlug) {
+                <em>Demonstração</em>
+              }
+            </div>
+            <div>
+              <small>Responsável</small>
+              <strong>{{ store.responsavel || 'Sem responsável cadastrado' }}</strong>
+              @if (store.email) {
+                <small>{{ store.email }}</small>
+              }
+              @if (store.whatsapp) {
+                <small>+{{ store.whatsapp }}</small>
+              }
+              @if (store.expira && !store.ativa) {
+                <small>Validade do convite · {{ dateLabel(store.expira) }}</small>
+              }
+            </div>
+            <div class="store-kpis">
+              <span
+                >Administradores <b>{{ store.admins }}</b></span
+              >
+              <span
+                >Tutores <b>{{ store.tutores }}</b></span
+              >
+              <span
+                >Pets <b>{{ store.pets }}</b></span
+              >
+            </div>
+            <div>
+              <strong>Agenda · {{ panel.range }}</strong>
+              <dl>
+                <div>
+                  <dt>Agendamentos no período</dt>
+                  <dd>{{ store.total }}</dd>
+                </div>
+                <div>
+                  <dt>Concluídos</dt>
+                  <dd>{{ store.done }}</dd>
+                </div>
+                <div>
+                  <dt>Em aberto</dt>
+                  <dd>{{ store.open }}</dd>
+                </div>
+                @if (store.overdue) {
+                  <div>
+                    <dt>Em aberto de dias anteriores</dt>
+                    <dd>{{ store.overdue }}</dd>
+                  </div>
+                }
+                <div>
+                  <dt>Taxa de cancelamento</dt>
+                  <dd>
+                    {{
+                      store.total
+                        ? ((100 * store.cancelled) / store.total).toFixed(1).replace('.', ',') + '%'
+                        : '—'
+                    }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Cancelados</dt>
+                  <dd>{{ store.cancelled }}</dd>
+                </div>
+                <div>
+                  <dt>Histórico sem cancelados</dt>
+                  <dd>{{ store.agendamentos }}</dd>
+                </div>
+                <div>
+                  <dt>Último atendimento concluído</dt>
+                  <dd>{{ store.ultima ? dateLabel(store.ultima) : 'Nenhum' }}</dd>
+                </div>
+                <div>
+                  <dt>Próximo agendamento</dt>
+                  <dd>{{ store.proxima ? dateLabel(store.proxima) : 'Nenhum' }}</dd>
+                </div>
+              </dl>
+            </div>
+            <div class="links">
+              <a [href]="'/' + store.slug + '/admin'" target="_blank" rel="noopener"
+                >Administração <svg lucideExternalLink></svg
+              ></a>
+              <a [href]="'/' + store.slug" target="_blank" rel="noopener"
+                >Página do tutor <svg lucideExternalLink></svg
+              ></a>
+            </div>
+            <div class="buttons">
+              @if (!store.suspensa && !store.email) {
+                <button class="outline" [disabled]="busy" (click)="open('new', store)">
+                  Definir responsável
+                </button>
+              } @else if (!store.ativa && !store.suspensa) {
+                <button class="outline" [disabled]="busy" (click)="open('resend', store)">
+                  Reenviar convite
+                </button>
+              }
+              <button
+                class="link"
+                [class.danger]="!store.suspensa"
+                [disabled]="busy"
+                (click)="open('status', store)"
+              >
+                {{ store.suspensa ? 'Reativar' : 'Suspender' }}
+              </button>
+            </div>
+          </div>
+        } @else {
+          <form ngNativeValidate (ngSubmit)="save()">
+            @if (dialog === 'new') {
+              <label
+                >Nome do pet shop<input
+                  required
+                  name="nome"
+                  maxlength="60"
+                  [(ngModel)]="draft.nome"
+              /></label>
+              <label
+                >Identificador<input
+                  required
+                  name="slug"
+                  [readOnly]="!!selected"
+                  minlength="2"
+                  maxlength="40"
+                  pattern="[a-z0-9][a-z0-9\-]{1,39}"
+                  placeholder="amigo-fiel"
+                  [(ngModel)]="draft.slug"
+                />
+                <small>Endereço da loja · /{{ draft.slug || 'amigo-fiel' }}</small>
+              </label>
+              <label
+                >Responsável<input
+                  required
+                  name="responsavel"
+                  maxlength="100"
+                  [(ngModel)]="draft.responsavel"
+              /></label>
+              <label
+                >E-mail de ativação<input
+                  type="email"
+                  required
+                  name="email"
+                  [(ngModel)]="draft.email"
+              /></label>
+              <label
+                >WhatsApp com DDD<input
+                  type="tel"
+                  required
+                  name="whatsapp"
+                  [(ngModel)]="draft.whatsapp"
+              /></label>
+              <button [disabled]="busy">
+                {{ selected ? 'Gerar convite' : 'Criar loja e gerar convite' }}
+              </button>
+            } @else if (dialog === 'resend') {
+              <p>
+                O convite anterior será invalidado. O novo link de {{ selected?.email }} valerá por
+                48 horas.
+              </p>
+              <button [disabled]="busy">Gerar novo convite</button>
+            } @else {
+              <p>
+                {{
+                  selected?.suspensa
+                    ? 'Os usuários poderão entrar novamente na loja.'
+                    : 'A suspensão encerra as sessões da loja e pausa os envios de WhatsApp.'
+                }}
+              </p>
+              <button [disabled]="busy">
+                {{ selected?.suspensa ? 'Confirmar reativação' : 'Confirmar suspensão' }}
+              </button>
+            }
+          </form>
+        }
+        @if (error) {
+          <p role="alert">{{ error }}</p>
+        }
+      </section>
+    </div>
+  }
+}

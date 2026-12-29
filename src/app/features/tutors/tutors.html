@@ -1,0 +1,36 @@
+<div class="actions">
+  <a class="portal" [href]="tutorUrl + '#cadastro'" target="_blank" rel="noopener"
+    >Cadastrar tutor</a
+  >
+  <a class="portal" [href]="tutorUrl" target="_blank" rel="noopener">Abrir visão do tutor</a>
+</div>
+<app-list
+  #tutors
+  label="tutores"
+  placeholder="Buscar nome, e-mail ou WhatsApp"
+  [items]="contacts"
+  [describe]="contactFields"
+>
+  <section class="card list">
+    @for (t of tutors.rows(); track t.id) {
+      <div class="row">
+        <div class="grow">
+          <strong>{{ t.nome }}</strong><small>{{ t.email }} · +{{ t.whatsapp }}</small>
+        </div>
+        <div class="actions">
+          <button class="outline" (click)="linkPet.emit(t)">Vincular pet</button>
+          <button
+            class="link danger"
+            [disabled]="busy"
+            [attr.aria-label]="'Excluir tutor ' + t.nome"
+            (click)="remove.emit(t)"
+          >
+            Excluir
+          </button>
+        </div>
+      </div>
+    } @empty {
+      <p>Os tutores poderão criar uma conta no endereço da loja.</p>
+    }
+  </section>
+</app-list>

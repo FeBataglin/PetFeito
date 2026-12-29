@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { neon } from '@neondatabase/serverless';
 import { configuredStores, dispatch } from '../worker/whatsapp.mjs';
 
-const types = ['confirmacao', 'lembrete', 'boletim', 'aviso', 'promocao'];
+const types = ['confirmacao', 'lembrete', 'boletim'];
 async function main() {
   const sql = neon(process.env.DATABASE_URL);
   const config = configuredStores(process.env);
@@ -11,7 +11,7 @@ async function main() {
     count(m.id) FILTER (WHERE m.estado='pendente' AND m.enviar_em<=now() AND (m.expira_em IS NULL OR m.expira_em>now()))::int AS pendentes,
     count(m.id) FILTER (WHERE m.estado='pendente' AND m.enviar_em>now())::int AS programadas,
     count(m.id) FILTER (WHERE m.estado='falha')::int AS falhas
-    FROM lojas l LEFT JOIN mensagens m ON l.slug=m.loja
+    FROM lojas l LEFT JOIN mensagens m ON l.slug=m.loja AND m.tipo NOT IN ('aviso','promocao')
     GROUP BY l.slug ORDER BY l.slug`;
   console.table(
     rows.map((row) => {

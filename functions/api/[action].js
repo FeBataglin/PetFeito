@@ -1,6 +1,8 @@
+import { notifications } from '../../server/notifications';
 import { list } from '../../server/lists';
 import { whatsapp } from '../../server/whatsapp';
 import { removeRecord } from '../../server/removal';
+import { recovery } from '../../server/recovery';
 import { master } from '../../server/platform';
 import { team, invitation } from '../../server/invites';
 import { googleLogin } from '../../server/google';
@@ -10,7 +12,8 @@ import { authenticate, logout, session } from '../../server/auth';
 import { dashboard, photo, shop } from '../../server/data';
 import { dismissReview, evaluate, report, saveCriteria } from '../../server/monthly';
 import { available, book, changeState, reschedule } from '../../server/agenda';
-import { broadcast, configure, preferences, savePet, saveService } from '../../server/admin';
+import { broadcast } from '../../server/announcements';
+import { configure, preferences, savePet, saveService } from '../../server/admin';
 
 const reads = {
   lista: list,
@@ -20,6 +23,7 @@ const reads = {
   horarios: available,
 };
 const writes = {
+  notificacoes: notifications,
   whatsapp,
   excluir: removeRecord,
   equipe: team,
@@ -67,6 +71,7 @@ async function handle(context) {
     ctx.body = await request.json();
     check(ctx.body && typeof ctx.body === 'object');
   }
+  if (post && ['recuperar-senha', 'redefinir-senha'].includes(action)) return recovery(ctx);
   if (action === 'master') return master(ctx);
   if (post && ['convite', 'google', 'cadastro', 'entrar'].includes(action)) {
     const [allowed] = await ctx.sql`SELECT 1 FROM lojas WHERE slug=${slug} AND NOT suspensa`;

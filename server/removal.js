@@ -13,6 +13,8 @@ export async function removeRecord({ sql, slug, user, body }) {
       : sql`UPDATE pets SET ativo=false WHERE loja=${slug} AND id=${id} AND ativo RETURNING id`,
     ...(tutor
       ? [
+          sql`DELETE FROM notificacoes_destinos WHERE loja=${slug} AND usuario_id=${id}
+          AND EXISTS (SELECT FROM usuarios WHERE loja=${slug} AND id=${id} AND perfil='tutor' AND NOT ativo)`,
           sql`DELETE FROM sessoes WHERE usuario_id IN
         (SELECT id FROM usuarios WHERE loja=${slug} AND id=${id} AND perfil='tutor' AND NOT ativo)`,
           sql`UPDATE pets SET ativo=false WHERE loja=${slug} AND tutor_id=${id} AND ativo

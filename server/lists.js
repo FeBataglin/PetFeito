@@ -1,7 +1,6 @@
 import { reviewFilter, suggestions, topicCounts } from './review-suggestions';
 import { month } from './monthly';
 import { adminOnly, check, json, uuid } from './shared';
-import { manualMessages } from './whatsapp';
 
 function distribution(sql, metric) {
   const counts = [5, 4, 3, 2, 1].map((n) => sql`count(*) FILTER(WHERE ${metric}=${n})::int`);
@@ -92,23 +91,23 @@ function definition({ sql, slug, user, url }, type) {
     };
   }
   check(type === 'mensagens', 'Lista inválida.');
-  const status = sql`CASE WHEN m.estado='pendente' AND m.expira_em<=now() THEN 'ignorada' ELSE m.estado END`;
+  const deliveries=admin ? sql`,(
+    SELECT jsonb_object_agg(canal,estado) FROM (
+      SELECT e.canal,CASE
+        WHEN bool_or(e.estado IN ('pendente','processando')) THEN 'pendente'
+        WHEN bool_and(e.estado='aceita') THEN 'aceita'
+        WHEN bool_or(e.estado='aceita') THEN 'parcial'
+        WHEN bool_or(e.estado='falha') THEN 'falha'
+        ELSE 'ignorada' END AS estado
+      FROM comunicado_entregas e WHERE e.mensagem_id=m.id GROUP BY e.canal
+    ) resumo
+  ) AS entregas` : sql``;
   return {
-    columns: sql`m.id,m.tipo,m.momento,m.texto,m.criado_em,${status} AS estado,
-        m.enviar_em,pendentes.whatsapp AS contato,m.enviar_em>now() AS futura,
-        CASE WHEN ${admin} THEN m.erro END AS erro,u.nome AS destinatario`,
+    columns: sql`m.id,m.tipo,m.texto,m.criado_em,u.nome AS destinatario ${deliveries}`,
     from: sql`FROM mensagens m JOIN usuarios u ON u.id=m.usuario_id AND u.loja=m.loja
-        LEFT JOIN (${manualMessages(sql, slug)}) pendentes ON ${admin} AND m.id=pendentes.id
-        WHERE m.loja=${slug} AND (${admin} OR (m.usuario_id=${user.id} AND m.tipo IN ('aviso','promocao')))`,
-    fields: sql`m.texto,m.tipo,m.momento,u.nome,
-        to_char(m.criado_em AT TIME ZONE 'America/Sao_Paulo','DD/MM/YYYY'),
-        CASE WHEN ${admin} THEN concat_ws(' ',${status},
-          to_char(m.enviar_em AT TIME ZONE 'America/Sao_Paulo','DD/MM/YYYY HH24:MI'),
-          CASE WHEN ${status}='pendente' THEN
-            CASE WHEN m.enviar_em>now() THEN 'programada' ELSE 'na fila' END
-            WHEN m.estado='manual' THEN 'enviada manualmente'
-            WHEN m.estado='processando' THEN 'em processamento' END) END`,
-    order: sql`m.criado_em DESC,m.enviar_em,m.id`,
+      WHERE m.loja=${slug} AND m.tipo IN ('aviso','promocao') AND (${admin} OR m.usuario_id=${user.id})`,
+    fields: sql`m.texto,m.tipo,u.nome,to_char(m.criado_em AT TIME ZONE 'America/Sao_Paulo','DD/MM/YYYY')`,
+    order: sql`m.criado_em DESC,m.id`,
   };
 }
 

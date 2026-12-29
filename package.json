@@ -5,6 +5,8 @@
     "ng": "ng",
     "start": "ng build && wrangler pages dev",
     "build": "ng build",
+    "push:keys": "node scripts/push-keys.mjs",
+    "lembretes": "node --env-file=.dev.vars scripts/lembretes.mjs",
     "watch": "ng build --watch --configuration development",
     "demo": "node --env-file=.dev.vars scripts/demo.mjs",
     "demo:mensal": "node --env-file=.dev.vars scripts/demo-mensal.mjs",
@@ -24,6 +26,7 @@
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@lucide/angular": "^1.92.0",
     "@neondatabase/serverless": "^1.2.2",
+    "@pushforge/builder": "^2.0.5",
     "jose": "^6.3.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"

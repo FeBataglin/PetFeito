@@ -28,7 +28,15 @@
   }
 </ng-template>
 
-@if (!user || !data) {
+@if (recovering) {
+  <app-password-recovery
+    [profile]="tutorPortal ? 'tutor' : 'admin'"
+    [slug]="slug"
+    [email]="auth.email"
+    [token]="resetLink"
+    (back)="backToLogin()"
+  />
+} @else if (!user || !data) {
   <main class="login">
     <section class="card auth">
       <ng-container [ngTemplateOutlet]="brand" />
@@ -144,6 +152,16 @@
               </div>
             </div>
           }
+          @if (!register && !googleStep) {
+            <button
+              type="button"
+              class="link forgot-password"
+              [disabled]="busy"
+              (click)="forgotPassword()"
+            >
+              Esqueci minha senha
+            </button>
+          }
           @if (register && !googleStep && !existingAccount) {
             <div class="password-field">
               <label for="confirmacao">Confirmar senha</label>
@@ -183,7 +201,10 @@
             </div>
           }
           @if (register && tutorPortal) {
-            <small>As confirmações e os lembretes da agenda usam seu WhatsApp.</small>
+            <small
+              >Você pode ativar os lembretes da agenda em Minha conta. Os avisos e as promoções
+              autorizados também podem chegar por e-mail e nos dispositivos ativados.</small
+            >
             <label class="check"
               ><input type="checkbox" name="avisos" [(ngModel)]="auth.avisos" /> Quero receber
               avisos da loja</label
@@ -395,6 +416,20 @@
           }
         }
       </header>
+      @if (!admin && page === 'Agenda') {
+        <app-notifications
+          [compact]="true"
+          [request]="notificationRequest"
+          (notice)="notify($event)"
+          [accountKey]="slug + '.' + user.id"
+        />
+      } @else if (!admin && page === 'Minha conta') {
+        <app-notifications
+          [request]="notificationRequest"
+          (notice)="notify($event)"
+          [accountKey]="slug + '.' + user.id"
+        />
+      }
       @if (page === 'Agenda') {
         <div class="toolbar">
           <div class="date">
@@ -566,69 +601,16 @@
           </app-list>
         }
         @case ('Tutores') {
-          <div class="actions">
-            <a class="portal" [href]="tutorUrl + '#cadastro'" target="_blank" rel="noopener"
-              >Cadastrar tutor</a
-            >
-            <a class="portal" [href]="tutorUrl" target="_blank" rel="noopener"
-              >Abrir visão do tutor</a
-            >
-          </div>
-          <app-list
-            #tutors
-            label="tutores"
-            placeholder="Buscar nome, e-mail ou WhatsApp"
-            [items]="data.tutores"
-            [describe]="contactFields"
-          >
-            <section class="card list">
-              @for (t of tutors.rows(); track t.id) {
-                <div class="row">
-                  <div class="grow">
-                    <strong>{{ t.nome }}</strong><small>{{ t.email }} · +{{ t.whatsapp }}</small>
-                  </div>
-                  <div class="actions">
-                    <button class="outline" (click)="editPet(undefined, t)">Vincular pet</button>
-                    <button
-                      class="link danger"
-                      [disabled]="busy"
-                      [attr.aria-label]="'Excluir tutor ' + t.nome"
-                      (click)="askRemoval(t)"
-                    >
-                      Excluir
-                    </button>
-                  </div>
-                </div>
-              } @empty {
-                <p>Os tutores poderão criar uma conta no endereço da loja.</p>
-              }
-            </section>
-          </app-list>
+          <app-tutors
+            [contacts]="data.tutores"
+            [tutorUrl]="tutorUrl"
+            [busy]="busy"
+            (linkPet)="editPet(undefined, $event)"
+            (remove)="askRemoval($event)"
+          />
         }
         @case ('Serviços') {
-          <app-list
-            #services
-            label="serviços"
-            placeholder="Buscar serviço ou duração"
-            [items]="data.servicos"
-            [describe]="serviceFields"
-            [size]="0"
-          >
-            <section class="card list">
-              @for (s of services.rows(); track s.id) {
-                <div class="row">
-                  <div class="grow">
-                    <strong>{{ s.nome }}</strong><small
-                      >{{ s.minutos }} min · {{ s.ativo ? 'Ativo' : 'Inativo' }}</small
-                    >
-                  </div>
-                  <button class="outline" (click)="editService(s)">Editar</button>
-                </div>
-              } @empty {
-                <p>Cadastre o primeiro serviço de banho ou tosa para abrir a agenda.</p>
-              }
-            </section>
-          </app-list>
+          <app-services [items]="data.servicos" (edit)="editService($event)" />
         }
         @case ('Avaliações') {
           @if (admin) {
@@ -944,190 +926,14 @@
           }
         }
         @case ('Comunicados') {
-          @if (admin) {
-            @if (data.whatsapp; as status) {
-              <div class="card delivery">
-                <header>
-                  <h2>WhatsApp</h2>
-                  <button class="outline" (click)="refreshMessages()" [disabled]="busy">
-                    Atualizar
-                  </button>
-                </header>
-                @if (!status.imediato && !status.agendador) {
-                  <p>
-                    A loja está sem conexão com a API do WhatsApp. Em Últimas mensagens, use
-                    <strong>Abrir no WhatsApp</strong> e, depois de enviar, selecione
-                    <strong>Já enviei</strong>.
-                  </p>
-                } @else if (!status.agendador) {
-                  <p>
-                    Envio imediato configurado. O agendador de lembretes não foi detectado nos
-                    últimos 5 minutos.
-                  </p>
-                } @else {
-                  <p>Agendador ativo nos últimos 5 minutos.</p>
-                }
-                <small>Mensagens com envio pendente agora · {{ status.pendentes }}</small>
-                <div class="whatsapp-test">
-                  <div>
-                    <strong>Teste de confirmação</strong>
-                    <small>Seu WhatsApp · +{{ user.whatsapp }}</small>
-                    @if (status.teste) {
-                      <small>Envia um teste imediato sem criar uma reserva.</small>
-                    } @else {
-                      <small
-                        >Teste manual. Abra a conversa e toque em Enviar no WhatsApp. Essa opção não
-                        testa a automação.</small
-                      >
-                    }
-                  </div>
-                  @if (status.teste) {
-                    <button [disabled]="busy" (click)="testWhatsapp()">Enviar teste agora</button>
-                  } @else {
-                    <a
-                      class="portal"
-                      [href]="whatsappLink(user.whatsapp)"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      >Abrir teste no WhatsApp</a
-                    >
-                  }
-                </div>
-              </div>
-            }
-            <form class="card" ngNativeValidate (ngSubmit)="save('comunicar', campaign, '')">
-              <h2>Novo comunicado</h2>
-              <label
-                >Tipo<select
-                  name="tipo"
-                  [(ngModel)]="campaign.tipo"
-                  (ngModelChange)="changeAudience()"
-                >
-                  <option value="aviso">Aviso</option>
-                  <option value="promocao">Promoção</option>
-                </select></label
-              >
-              <label
-                >Mensagem<textarea
-                  name="texto"
-                  required
-                  maxlength="450"
-                  [(ngModel)]="campaign.texto"
-                ></textarea>
-              </label>
-              <label class="check"
-                ><input
-                  type="checkbox"
-                  name="todos"
-                  [(ngModel)]="campaign.todos"
-                  (ngModelChange)="campaign.ids = []"
-                />
-                Todos os tutores que autorizaram ({{ eligible.length }})</label
-              >
-              @if (!campaign.todos) {
-                <app-list
-                  #recipients
-                  label="destinatários"
-                  placeholder="Buscar destinatário ou WhatsApp"
-                  [items]="eligible"
-                  [describe]="contactFields"
-                  [size]="5"
-                >
-                  <div class="choices">
-                    @for (t of recipients.rows(); track t.id) {
-                      <label class="check"
-                        ><input
-                          type="checkbox"
-                          [checked]="campaign.ids.includes(t.id)"
-                          (change)="toggle(campaign.ids, t.id)"
-                        />{{ t.nome }} · +{{ t.whatsapp }}</label
-                      >
-                    } @empty {
-                      <small>Nenhum tutor autorizou este tipo de mensagem.</small>
-                    }
-                  </div>
-                </app-list>
-              }
-              <button
-                [disabled]="busy || !(campaign.todos ? eligible.length : campaign.ids.length)"
-              >
-                {{ whatsappAvailable ? 'Enviar comunicado' : 'Publicar e enviar manualmente' }} ({{
-                  campaign.todos ? eligible.length : campaign.ids.length
-                }})
-              </button>
-            </form>
-            <h2 id="latest-messages">Últimas mensagens</h2>
-          }
-          <app-list
-            #messageList
-            label="mensagens"
-            [placeholder]="
-              admin ? 'Buscar mensagem, tipo ou destinatário' : 'Buscar mensagem, tipo ou data'
-            "
+          <app-announcements
+            [admin]="admin"
+            [contacts]="data.tutores"
+            [channels]="data.canais"
             [load]="messagesPage"
-            [version]="data"
-            [size]="8"
-          >
-            <section class="card list">
-              @for (m of messageList.rows(); track m.id) {
-                <div class="row">
-                  <div class="grow">
-                    <div class="message-title">
-                      <strong
-                        >{{ labels[m.momento || m.tipo] }} ·
-                        {{ admin ? m.destinatario : format(m.criado_em) }}</strong
-                      >
-                      @if (admin) {
-                        <span
-                          class="tag"
-                          [class.awaiting]="m.estado === 'pendente' && !m.futura"
-                          [class.off]="m.estado === 'falha' || m.estado === 'ignorada'"
-                          >{{
-                            m.estado === 'pendente' && m.futura
-                              ? 'Programada'
-                              : m.contato && !whatsappAvailable
-                                ? 'Envio manual disponível'
-                                : labels[m.estado]
-                          }}</span
-                        >
-                      }
-                    </div>
-                    <p>{{ m.texto }}</p>
-                    @if (admin) {
-                      <small>{{ bookingDate(m.enviar_em) }} às {{ time(m.enviar_em) }}</small>
-                      @if (m.contato && data.whatsapp?.imediato) {
-                        <button
-                          class="outline message-actions"
-                          [disabled]="busy"
-                          (click)="sendWhatsapp(m)"
-                        >
-                          Enviar agora
-                        </button>
-                      } @else if (m.contato && !whatsappAvailable) {
-                        <div class="actions message-actions">
-                          <a
-                            class="portal"
-                            [href]="whatsappLink(m.contato, m)"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            >Abrir no WhatsApp</a
-                          >
-                          <button class="outline" [disabled]="busy" (click)="markManual(m)">
-                            Já enviei
-                          </button>
-                        </div>
-                      }
-                      @if (m.erro) {
-                        <small>{{ m.erro }}</small>
-                      }
-                    }
-                  </div>
-                </div>
-              } @empty {
-                <p>Nenhuma mensagem até agora.</p>
-              }
-            </section>
-          </app-list>
+            [publish]="publishAnnouncement"
+            (published)="notify($event)"
+          />
         }
         @case ('Equipe') {
           @if (user.responsavel) {
@@ -1198,133 +1004,25 @@
           }
         }
         @case ('Configurações') {
-          @if (!shop?.configurada) {
-            <div class="card">
-              <h2>Boas-vindas ao PetFeito</h2>
-              <p>Confira a identidade e os horários da loja. Após salvar, cadastre os serviços.</p>
-            </div>
-          }
-          <form
-            class="settings"
-            ngNativeValidate
-            (ngSubmit)="save('configurar', settings, 'Configurações salvas.')"
-          >
-            <section class="card identity">
-              <h2>Identidade da loja</h2>
-              <div class="logo-selection">
-                <img
-                  [src]="settings.logo || '/marca/petfeito-icone.svg'"
-                  [class.custom-logo]="settings.logo"
-                  [alt]="settings.logo ? 'Logo da loja' : 'Ícone padrão do PetFeito'"
-                />
-                <div>
-                  <input
-                    #logo
-                    hidden
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    (change)="files($event, 'logo')"
-                  />
-                  <button type="button" class="outline" [disabled]="busy" (click)="logo.click()">
-                    <svg lucideUpload></svg>{{ settings.logo ? 'Trocar logo' : 'Adicionar logo' }}
-                  </button>
-                  @if (settings.logo) {
-                    <button type="button" class="link danger" (click)="settings.logo = null">
-                      Remover logo
-                    </button>
-                  } @else {
-                    <small>JPG, PNG ou WebP</small>
-                  }
-                </div>
-              </div>
-              <label
-                >Nome da loja<input required name="nome" maxlength="60" [(ngModel)]="settings.nome"
-              /></label>
-            </section>
-            <app-theme-editor
-              class="card"
-              [shop]="settings"
-              [saved]="shop!"
-              (changed)="applyTheme(settings)"
-            />
-            <section class="card hours">
-              <h2>Funcionamento</h2>
-              <div class="pair">
-                <label
-                  >Abertura<input
-                    required
-                    name="abertura"
-                    type="time"
-                    [(ngModel)]="settings.abertura"
-                /></label>
-                <label
-                  >Fechamento<input
-                    required
-                    name="fechamento"
-                    type="time"
-                    [(ngModel)]="settings.fechamento"
-                /></label>
-              </div>
-              <div>
-                <strong>Dias de atendimento</strong>
-                <div class="week" role="group" aria-label="Dias de atendimento">
-                  @for (d of days; track d) {
-                    <button
-                      type="button"
-                      [attr.aria-pressed]="settings.dias.includes($index)"
-                      [class.outline]="!settings.dias.includes($index)"
-                      (click)="toggle(settings.dias, $index)"
-                    >
-                      {{ d }}
-                    </button>
-                  }
-                </div>
-              </div>
-              <small>Horário de Brasília · Uma reserva por vez</small>
-            </section>
-            <div class="save-settings">
-              <button type="button" [disabled]="busy" class="outline" (click)="resetSettings()">
-                Descartar
-              </button>
-              <button [disabled]="busy">Salvar configurações</button>
-            </div>
-          </form>
+          <app-settings
+            [shop]="shop!"
+            [settings]="settings"
+            [busy]="busy"
+            (logoSelected)="files($event, 'logo')"
+            (preview)="applyTheme(settings)"
+            (discard)="resetSettings()"
+            (submitted)="save('configurar', settings, 'Configurações salvas.')"
+          />
         }
         @case ('Minha conta') {
-          <form class="card" ngNativeValidate (ngSubmit)="save('perfil', account, 'Dados salvos.')">
-            <h2>Dados pessoais</h2>
-            <label
-              >Nome<input
-                required
-                name="nome"
-                maxlength="100"
-                autocomplete="name"
-                [(ngModel)]="account.nome"
-            /></label>
-            <label>E-mail de acesso<input type="email" [value]="account.email" readonly /></label>
-            <label
-              >WhatsApp com DDD<input
-                type="tel"
-                required
-                name="whatsapp"
-                [(ngModel)]="account.whatsapp"
-            /></label>
-            @if (!admin) {
-              <small
-                >As confirmações e os lembretes desta loja usam o número informado acima.</small
-              >
-              <h2>Preferências de contato</h2>
-              <label class="check"
-                ><input type="checkbox" name="avisos" [(ngModel)]="account.avisos" /> Receber avisos
-                da loja</label
-              >
-              <label class="check"
-                ><input type="checkbox" name="promocoes" [(ngModel)]="account.promocoes" /> Receber
-                promoções</label
-              >
-            }
-            <button [disabled]="busy">Salvar alterações</button>
-          </form>
+          <app-profile
+            [account]="account"
+            [busy]="busy"
+            (submitted)="save('perfil', account, 'Dados salvos.')"
+          />
+          @if (!admin) {
+            <app-install />
+          }
         }
       }
     </main>

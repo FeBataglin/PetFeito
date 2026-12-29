@@ -1,3 +1,8 @@
+import { Install } from './features/profile/install';
+import { Profile } from './features/profile/profile';
+import { Settings } from './features/settings/settings';
+import { Services } from './features/services/services';
+import { Tutors } from './features/tutors/tutors';
 import {
   Component,
   ChangeDetectorRef,
@@ -8,16 +13,27 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { Invitation, InvitationResult } from './invitation';
-import { ThemeEditor } from './theme-editor';
-import { RecordPicker } from './record-picker';
-import { PetCard } from './pet-card';
-import { ListView, PageLoader } from './list-view';
-import { PetRating } from './pet-rating';
-import { ReportCard } from './report-card';
-import { ReportEditor, newReport } from './report-editor';
-import { GoogleButton } from './google-button';
-import { DateField } from './date-field';
+import { Invitation, InvitationResult } from './features/auth/invitation/invitation';
+import { RecordPicker } from './shared/record-picker/record-picker';
+import {
+  Announcements,
+  Campaign,
+  Message,
+  Published,
+} from './features/announcements/announcements';
+import { Notifications } from './features/notifications/notifications';
+import { deviceSubscription } from './core/pwa';
+import { PetCard } from './features/pets/pet-card/pet-card';
+import { ListView, PageLoader } from './shared/list-view/list-view';
+import { PetRating } from './shared/pet-rating/pet-rating';
+import { ReportCard } from './features/reports/report-card/report-card';
+import { ReportEditor, newReport } from './features/reports/report-editor/report-editor';
+import { GoogleButton } from './features/auth/google-button/google-button';
+import { DateField } from './shared/date-field/date-field';
+import {
+  PasswordRecovery,
+  recoveryToken,
+} from './features/auth/password-recovery/password-recovery';
 import { FormsModule } from '@angular/forms';
 import {
   LucideLightbulb,
@@ -27,7 +43,6 @@ import {
   LucideCalendarCheck,
   LucideCalendarX,
   LucideCircleCheck,
-  LucideUpload,
   LucideEye,
   LucideEyeOff,
   LucidePawPrint,
@@ -57,7 +72,6 @@ import {
   Review,
   ReviewSuggestion,
   Visit,
-  Message,
   Panel,
   Pet,
   Report,
@@ -66,7 +80,7 @@ import {
   Slot,
   TeamMember,
   User,
-} from './model';
+} from './core/model';
 
 function luminance(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -123,8 +137,16 @@ type Editor =
 @Component({
   selector: 'app-root',
   imports: [
+    Tutors,
+    Services,
+    Settings,
+    Profile,
+    Install,
+    Announcements,
+    Notifications,
     NgTemplateOutlet,
     FormsModule,
+    PasswordRecovery,
     DateField,
     GoogleButton,
     InvitationResult,
@@ -135,7 +157,7 @@ type Editor =
     LucideCalendarCheck,
     LucideCalendarX,
     LucideCircleCheck,
-    LucideUpload,
+
     LucideEye,
     LucideEyeOff,
     LucidePawPrint,
@@ -153,7 +175,7 @@ type Editor =
     LucideChevronRight,
     ListView,
     PetCard,
-    ThemeEditor,
+
     RecordPicker,
     ReportCard,
     PetRating,
@@ -162,9 +184,25 @@ type Editor =
     LucideCircleUserRound,
   ],
   templateUrl: './app.html',
-  styleUrls: ['./app.css', './settings.css', './booking.css', './monthly.css', './suggestions.css'],
+  styleUrls: [
+    './app.css',
+    './features/agenda/booking.css',
+    './features/reports/monthly.css',
+    './features/reviews/suggestions.css',
+  ],
 })
 export class App {
+  readonly resetLink = recoveryToken();
+  recovering = this.resetLink !== null;
+  forgotPassword() {
+    this.error = '';
+    this.resetPasswords();
+    this.recovering = true;
+  }
+  backToLogin() {
+    if (this.resetLink !== null) location.reload();
+    else this.recovering = false;
+  }
   private cd = inject(ChangeDetectorRef);
   readonly slug = location.pathname.split('/')[1] || 'petfeito';
   readonly tutorPortal =
@@ -180,7 +218,7 @@ export class App {
   teamInvite?: Invitation;
   teammate = { nome: '', email: '', whatsapp: '' };
   invite = this.tutorPortal ? '' : new URLSearchParams(location.hash.slice(1)).get('convite') || '';
-  readonly days = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
   reportPhotos(id: string, count: number) {
     return Array.from({ length: count }, (_, i) => this.photo(id, i + 1));
   }
@@ -189,19 +227,6 @@ export class App {
     confirmado: 'Confirmado',
     cancelado: 'Cancelado',
     agendado: 'Agendado',
-    confirmacao: 'Confirmação',
-    lembrete: 'Lembrete',
-    vespera: 'Lembrete da véspera',
-    '3h': 'Lembrete de 3 horas',
-    manual: 'Enviada manualmente',
-    aviso: 'Aviso',
-    promocao: 'Promoção',
-    boletim: 'Boletim',
-    pendente: 'Na fila',
-    processando: 'Em processamento',
-    aceita: 'Aceita pelo WhatsApp',
-    falha: 'Falha',
-    ignorada: 'Ignorada',
   };
   shop?: Shop;
   user?: User;
@@ -210,7 +235,12 @@ export class App {
   data?: Panel;
   private readonly linkedReport =
     /^#boletins\/([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i.exec(location.hash)?.[1];
-  page: Page = location.hash === '#boletins' || this.linkedReport ? 'Boletins' : 'Agenda';
+  page: Page =
+    location.hash === '#comunicados'
+      ? 'Comunicados'
+      : location.hash === '#boletins' || this.linkedReport
+        ? 'Boletins'
+        : 'Agenda';
   editor: Editor = null;
   busy = false;
   error = '';
@@ -223,7 +253,7 @@ export class App {
     this.notice = this.error = '';
   }
 
-  private notify(message: string) {
+  protected notify(message: string) {
     this.dismissToast();
     this.notice = message;
     this.toastTimer = window.setTimeout(() => {
@@ -258,15 +288,10 @@ export class App {
   reviewPrompt = false;
   feedback = { atendimento: 0, servico: 0, comentario: '' };
   readonly levels = [5, 4, 3, 2, 1];
-  campaign = { tipo: 'aviso', todos: false, ids: [] as string[], texto: '' };
   age = age;
   private readonly clock = new Intl.DateTimeFormat('pt-BR', {
     hour: '2-digit',
     minute: '2-digit',
-    timeZone: 'America/Sao_Paulo',
-  });
-  private readonly dateFormat = new Intl.DateTimeFormat('pt-BR', {
-    dateStyle: 'medium',
     timeZone: 'America/Sao_Paulo',
   });
 
@@ -310,6 +335,10 @@ export class App {
   }
 
   constructor() {
+    if (this.recovering) {
+      document.title = 'PetFeito · Recuperar senha';
+      return;
+    }
     const resize = () => this.mobile.set(this.narrow.matches);
     this.narrow.addEventListener('change', resize);
     inject(DestroyRef).onDestroy(() => {
@@ -345,15 +374,6 @@ export class App {
     ];
     if (this.user?.responsavel) menu.push('Equipe');
     return [...menu, 'Configurações'];
-  }
-  get whatsappAvailable() {
-    return this.data?.whatsapp?.imediato || this.data?.whatsapp?.agendador;
-  }
-  get eligible() {
-    return (
-      this.data?.tutores.filter((t) => (this.campaign.tipo === 'aviso' ? t.avisos : t.promocoes)) ||
-      []
-    );
   }
   changeMonth(delta: number) {
     const month = new Date(this.month + '-01T12:00:00Z');
@@ -398,9 +418,6 @@ export class App {
   }
   time(value: string) {
     return this.clock.format(new Date(value));
-  }
-  format(value: string) {
-    return this.dateFormat.format(new Date(value));
   }
   private startTimer?: number;
 
@@ -478,24 +495,12 @@ export class App {
     this.time(a.inicio),
   ];
   readonly petName = (name: string) => [name];
-  readonly contactFields = (t: Contact) => [t.nome, t.email, t.whatsapp];
   readonly memberFields = (m: TeamMember) => [m.nome, m.email, m.whatsapp, m.situacao];
-  readonly serviceFields = (s: Service) => [
-    s.nome,
-    s.minutos + ' min',
-    s.ativo ? 'Ativo' : 'Inativo',
-  ];
-  private readonly messages = viewChild<ListView<Message>>('messageList');
   private readonly reports = viewChild<ListView<Report>>('reportList');
-  private readonly recipients = viewChild<ListView<Contact>>('recipients');
   private readonly agendaList = viewChild<ListView<Booking>>('agenda');
   private readonly pendingReports = viewChild<ListView<MonthlyPet>>('pendingReports');
 
-  changeAudience() {
-    this.campaign.ids = [];
-    this.campaign.todos = false;
-    this.recipients()?.search('');
-  }
+  readonly notificationRequest = <T>(data: unknown) => this.request<T>('notificacoes', data);
 
   private async request<T>(route: string, payload?: unknown, signal?: AbortSignal): Promise<T> {
     const url = new URL('/api/' + route, location.origin);
@@ -745,7 +750,8 @@ export class App {
   }
   logout() {
     this.run(async () => {
-      await this.request('sair', {});
+      const endpoint = this.admin ? undefined : (await deviceSubscription())?.endpoint;
+      await this.request('sair', { endpoint });
       location.replace(location.pathname);
     });
   }
@@ -963,28 +969,17 @@ export class App {
   }
   save(action: string, payload: unknown, success: string) {
     this.run(async () => {
-      const result = await this.request<{ quantidade?: number; id?: string }>(action, payload);
+      const result = await this.request<{ id?: string }>(action, payload);
       const resume = action === 'pet' && this.resumeBooking;
       this.close();
-      if (action === 'comunicar') {
-        success = this.whatsappAvailable
-          ? `Comunicado publicado para ${result.quantidade} destinatário(s). Acompanhe o WhatsApp em Últimas mensagens.`
-          : 'Comunicado publicado. Use Abrir no WhatsApp para enviar a cada tutor.';
-        this.campaign = { tipo: 'aviso', todos: false, ids: [], texto: '' };
-      }
       if (action === 'agendar' && this.page === 'Agenda') this.day = this.bookingDay;
       if (action === 'reagendar') {
         this.day = this.bookingDay;
         this.agendaList()?.search('');
       }
-      if (action === 'excluir') this.campaign.ids = [];
       const firstSetup = action === 'configurar' && !this.shop?.configurada;
       if (action === 'configurar' || action === 'perfil') await this.initialize();
       else await this.refresh();
-      if (action === 'comunicar') {
-        this.messages()?.search('');
-        this.recipients()?.search('');
-      }
       if (action === 'boletim') {
         this.reportTab = 'Publicados';
         this.reports()?.search('');
@@ -996,10 +991,6 @@ export class App {
         this.editor = 'agendar';
       }
       this.notify(success);
-      if (action === 'comunicar')
-        requestAnimationFrame(() =>
-          document.getElementById('latest-messages')?.scrollIntoView({ block: 'start' }),
-        );
     });
   }
   book() {
@@ -1035,53 +1026,8 @@ export class App {
           : 'Atendimento concluído.',
     );
   }
-  whatsappLink(phone: string, message?: Message) {
-    const store = this.shop!.nome;
-    let text = 'Teste de confirmação do PetFeito · ' + store + '. Nenhum horário foi reservado.';
-    if (message) {
-      const greeting = 'Olá, ' + message.destinatario + '! ';
-      if (message.tipo === 'confirmacao') {
-        text =
-          greeting + 'Seu agendamento na ' + store + ' está confirmado. ' + message.texto + '.';
-      } else {
-        text = greeting + 'Mensagem de ' + store + '\n\n' + message.texto;
-        if (message.tipo === 'boletim' && !this.local)
-          text += '\n' + location.origin + this.tutorUrl + '#boletins';
-      }
-    }
-    return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(text);
-  }
-  sendWhatsapp(message: Message) {
-    this.run(async () => {
-      const result = await this.request<{ estado: string; erro?: string }>('whatsapp', {
-        op: 'enviar',
-        id: message.id,
-      });
-      await this.refresh();
-      if (result.erro) throw new Error(result.erro);
-      this.notify(this.labels[result.estado] || 'Envio solicitado.');
-    });
-  }
-  testWhatsapp() {
-    this.run(async () => {
-      await this.request('whatsapp', { op: 'teste' });
-      this.notify('Teste aceito pelo WhatsApp. Confira o número da sua conta.');
-    });
-  }
-  markManual(message: Message) {
-    if (
-      !window.confirm(
-        'Você já enviou esta mensagem para ' +
-          message.destinatario +
-          ' pelo WhatsApp? Ela será retirada da fila automática.',
-      )
-    )
-      return;
-    this.save('whatsapp', { op: 'manual', id: message.id }, 'Envio manual registrado.');
-  }
-  refreshMessages() {
-    this.run(() => this.refresh());
-  }
+  readonly publishAnnouncement = (payload: Campaign) =>
+    this.request<Published>('comunicar', payload);
   publish(salvarModelo: boolean) {
     this.save(
       'boletim',
@@ -1095,11 +1041,6 @@ export class App {
       },
       'Boletim publicado e disponível na conta do tutor.',
     );
-  }
-  toggle<T>(values: T[], value: T) {
-    const i = values.indexOf(value);
-    if (i === -1) values.push(value);
-    else values.splice(i, 1);
   }
   files(event: Event, target: 'pet' | 'report' | 'logo') {
     const input = event.target as HTMLInputElement;

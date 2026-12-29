@@ -1,0 +1,103 @@
+:host {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+form.composer {
+  max-width: none;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 28px;
+  grid-template-areas: 'message audience' 'copies audience';
+  grid-template-rows: auto 1fr;
+}
+.content,
+.audience,
+.copies {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+}
+.content {
+  grid-area: message;
+}
+.copies {
+  grid-area: copies;
+}
+.audience {
+  grid-area: audience;
+  border-inline-start: 1px solid var(--line);
+  padding-inline-start: 26px;
+}
+.copies {
+  gap: 6px;
+}
+.copies .check {
+  margin-top: 8px;
+}
+.copies svg,
+.results svg {
+  width: 17px;
+  height: 17px;
+}
+.counter {
+  justify-self: end;
+}
+.person {
+  padding-block: 10px;
+  overflow-wrap: anywhere;
+}
+.person small {
+  display: block;
+}
+.person + .person,
+article + article {
+  border-top: 1px solid var(--line);
+}
+.composer > button {
+  justify-self: start;
+}
+article {
+  display: grid;
+  gap: 10px;
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+article p {
+  white-space: pre-wrap;
+}
+header,
+.results {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.results small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+@media (max-width: 900px) {
+  fieldset {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'message' 'audience' 'copies';
+    grid-template-rows: auto auto auto;
+    gap: 20px;
+  }
+  .audience {
+    padding: 16px 0 0;
+    border-inline: 0;
+    border-top: 1px solid var(--line);
+  }
+  .composer > button {
+    justify-self: stretch;
+  }
+}

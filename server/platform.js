@@ -1,13 +1,15 @@
 import { check, json, text } from './shared';
 import { digest, emailAddress, passwordDigest } from './auth';
 import { provision, inviteAdmin } from './invites';
+import { confirmRegistration } from './mail';
 
 function masterCookie(url, token) {
   const secure = url.protocol === 'https:' ? '; Secure' : '';
   return `petfeito_master=${token}; Path=/api/master; HttpOnly; SameSite=Strict; Max-Age=${token ? 43200 : 0}${secure}`;
 }
 
-async function login({ sql, body, url }) {
+async function login(ctx) {
+  const { sql, body, url } = ctx;
   const email = emailAddress(body.email);
   const password = await passwordDigest(body.senha);
   const token = crypto.randomUUID() + crypto.randomUUID();
@@ -25,6 +27,7 @@ async function login({ sql, body, url }) {
     body.ativacao ? 'Convite de ativação inválido ou expirado.' : 'E-mail ou senha incorretos.',
     401,
   );
+  if (body.ativacao) confirmRegistration(ctx, email, 'master');
   return json({ ok: true }, masterCookie(url, token));
 }
 
@@ -59,17 +62,50 @@ export async function master(ctx) {
     return json({ ok: true });
   }
   check(!body, 'Operação inválida.');
-  const lojas = await sql`
+  return json({ logado: true, ...(await platformOverview(sql)) });
+}
+
+// A agenda considera a data do serviço em Brasília. Os 180 dias cobrem a maior
+// janela do painel e os 90 dias anteriores, sem expor dados de pets ou tutores.
+export async function platformOverview(sql) {
+  const [[{ hoje }], lojas] = await sql.transaction(
+    [
+      sql`SELECT to_char(now() AT TIME ZONE 'America/Sao_Paulo','YYYY-MM-DD') AS hoje`,
+      sql`WITH relogio AS (
+      SELECT (now() AT TIME ZONE 'America/Sao_Paulo')::date AS hoje
+    ), agenda AS (
+      SELECT loja,count(*) FILTER (WHERE estado <> 'cancelado')::int AS agendamentos,
+        max(inicio) FILTER (WHERE estado='concluido') AS ultima,
+        min(inicio) FILTER (WHERE estado IN ('confirmado','agendado') AND inicio>=now()) AS proxima
+      FROM agendamentos GROUP BY loja
+    ), dias AS (
+      SELECT g.loja, hoje - (g.inicio AT TIME ZONE 'America/Sao_Paulo')::date AS anterior,
+        count(*) FILTER (WHERE estado='concluido') AS concluidos,
+        count(*) FILTER (WHERE estado='cancelado') AS cancelados,
+        count(*) FILTER (WHERE estado IN ('agendado','confirmado')) AS abertos
+      FROM agendamentos g CROSS JOIN relogio
+      WHERE g.inicio >= ((hoje-179)::timestamp AT TIME ZONE 'America/Sao_Paulo')
+        AND g.inicio < ((hoje+1)::timestamp AT TIME ZONE 'America/Sao_Paulo')
+      GROUP BY g.loja, anterior
+    ), historico AS (
+      SELECT loja,jsonb_agg(jsonb_build_array(anterior,concluidos,cancelados,abertos) ORDER BY anterior) AS movimento
+      FROM dias GROUP BY loja
+    )
     SELECT l.slug,l.nome,l.suspensa,l.configurada,l.responsavel_email AS email,
       coalesce(a.nome,l.responsavel_nome) AS responsavel,
       coalesce(a.whatsapp,l.responsavel_whatsapp) AS whatsapp,
       a.id IS NOT NULL AS ativa,c.expira,
       (SELECT count(*)::int FROM usuarios u WHERE u.loja=l.slug AND u.ativo AND u.perfil='admin') AS admins,
-      (SELECT count(*)::int FROM usuarios u WHERE u.loja=l.slug AND u.perfil='tutor' AND u.ativo) AS tutores,
+      (SELECT count(*)::int FROM usuarios u WHERE u.loja=l.slug AND u.ativo AND u.perfil='tutor') AS tutores,
       (SELECT count(*)::int FROM pets p WHERE p.loja=l.slug AND p.ativo) AS pets,
-      (SELECT count(*)::int FROM agendamentos g WHERE g.loja=l.slug AND g.estado<>'cancelado') AS agendamentos
+      coalesce(g.agendamentos,0) AS agendamentos, g.ultima, g.proxima,
+      coalesce(h.movimento,'[]'::jsonb) AS movimento
     FROM lojas l LEFT JOIN usuarios a ON a.loja=l.slug AND a.email=l.responsavel_email AND a.perfil='admin' AND a.ativo
     LEFT JOIN convites_admin c ON c.loja=l.slug AND c.email=l.responsavel_email
-    ORDER BY lower(l.nome),l.slug`;
-  return json({ logado: true, lojas });
+    LEFT JOIN agenda g ON g.loja=l.slug LEFT JOIN historico h ON h.loja=l.slug
+    ORDER BY lower(l.nome),l.slug`,
+    ],
+    { isolationLevel: 'RepeatableRead' },
+  );
+  return { hoje, lojas };
 }

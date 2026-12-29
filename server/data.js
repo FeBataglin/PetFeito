@@ -1,4 +1,4 @@
-import { configuredStores } from '../worker/whatsapp.mjs';
+import { channels } from '../worker/announcements.mjs';
 import { check, date, json, uuid } from './shared';
 
 export async function shop({ sql, slug, user, clientId }) {
@@ -19,7 +19,9 @@ export async function dashboard({ sql, slug, user, url, env }) {
     sql`SELECT p.id,p.nome,p.tutor_id,u.nome AS tutor,p.especie
       FROM pets p JOIN usuarios u ON u.id=p.tutor_id
       WHERE p.loja=${slug} AND p.ativo AND u.ativo AND (${admin} OR p.tutor_id=${user.id}) ORDER BY p.nome,p.id`,
-    sql`SELECT id,nome,whatsapp,email,avisos,promocoes FROM usuarios
+    sql`SELECT id,nome,whatsapp,email,avisos,promocoes,
+      EXISTS(SELECT FROM notificacoes_destinos d WHERE d.loja=usuarios.loja AND d.usuario_id=usuarios.id AND d.endpoint IS NOT NULL) AS push
+      FROM usuarios
       WHERE loja=${slug} AND ativo AND perfil='tutor' AND (${admin} OR id=${user.id}) ORDER BY nome,id`,
     sql`SELECT id,nome,minutos,ativo,CASE WHEN ${admin} THEN criterios_boletim END AS criterios_boletim FROM servicos WHERE loja=${slug} AND (${admin} OR ativo) ORDER BY nome`,
     sql`SELECT a.id,a.servico,a.inicio,a.fim,a.estado,p.id AS pet_id,p.ativo AS pet_ativo,p.nome AS pet,u.nome AS tutor,
@@ -30,10 +32,7 @@ export async function dashboard({ sql, slug, user, url, env }) {
         AND a.inicio < ((${day}::date+1)::timestamp AT TIME ZONE 'America/Sao_Paulo')
       ORDER BY a.inicio`,
     admin
-      ? sql`SELECT criterios_boletim,coalesce(whatsapp_worker_em>now()-interval '5 minutes',false) AS agendador,
-          (SELECT count(*)::int FROM mensagens WHERE loja=${slug} AND estado='pendente'
-           AND enviar_em<=now() AND (expira_em IS NULL OR expira_em>now())) AS pendentes
-          FROM lojas WHERE slug=${slug}`
+      ? sql`SELECT criterios_boletim FROM lojas WHERE slug=${slug}`
       // Escolha a última visita antes de verificar a resposta, sem convidar para visitas anteriores.
       : sql`SELECT a.id,a.inicio,a.servico,p.nome AS pet,u.nome AS tutor,
           (v.agendamento_id IS NULL AND NOT a.convite_avaliacao_ignorado) AS convidar,
@@ -44,21 +43,12 @@ export async function dashboard({ sql, slug, user, url, env }) {
         WHERE a.loja=${slug} AND p.tutor_id=${user.id} AND a.estado='concluido'
         ORDER BY a.inicio DESC,a.id DESC LIMIT 1`,
   ]);
-  const config = admin ? configuredStores(env)[slug] : undefined;
-  const whatsapp = admin
-    ? {
-        agendador: status.agendador,
-        pendentes: status.pendentes,
-        imediato: !!config,
-        teste: !!config?.templates.confirmacao,
-      }
-    : undefined;
   return json({
     pets,
     tutores,
     servicos,
     agenda,
-    whatsapp,
+    canais: admin ? channels(env) : undefined,
     criterios: status?.criterios_boletim,
     avaliacoesPendentes: admin ? undefined : (status?.pendentes ?? 0),
     conviteAvaliacao: status?.convidar

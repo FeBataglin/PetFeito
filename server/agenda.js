@@ -1,3 +1,4 @@
+import { notifyNow } from '../worker/notifications.mjs';
 import { deliverNew } from '../worker/whatsapp.mjs';
 import { adminOnly, check, date, json, uuid } from './shared';
 
@@ -116,6 +117,7 @@ async function saveBooking(ctx, reservation, rescheduling = false) {
       : 'Esse horário não está mais disponível. Selecione outro.',
     409,
   );
+  notifyNow(ctx, created.mensagem);
   deliverNew(ctx, [created.mensagem]);
   return json({ id: created.id });
 }
@@ -140,8 +142,11 @@ export async function changeState(ctx) {
       WHERE agendamento_id IN (SELECT id FROM alterado) AND estado='pendente'
         AND ${state}::text IN ('cancelado','concluido')
     ) SELECT a.id, m.id AS mensagem FROM alterado a LEFT JOIN mensagens m ON m.agendamento_id=a.id
-      AND m.tipo='confirmacao' AND m.estado='pendente' AND m.loja=${slug}`;
+      AND m.tipo='confirmacao' AND m.loja=${slug}`;
   check(updated, 'Não foi possível alterar este agendamento.', 409);
-  if (state === 'confirmado' && updated.mensagem) deliverNew(ctx, [updated.mensagem]);
+  if (state === 'confirmado' && updated.mensagem) {
+    notifyNow(ctx, updated.mensagem);
+    deliverNew(ctx, [updated.mensagem]);
+  }
   return json({ id: updated.id });
 }

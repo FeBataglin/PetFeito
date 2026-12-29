@@ -231,6 +231,15 @@ form.card {
   box-shadow: 0 16px 58px #1743370d;
   gap: 24px;
 }
+.auth .forgot-password {
+  justify-self: end;
+  font-size: 0.88rem;
+  color: var(--panel-text, var(--primary));
+  padding: 6px 0;
+  margin-block: -16px -8px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .auth h1 {
   font-size: 1.75rem;
 }

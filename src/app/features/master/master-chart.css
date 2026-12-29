@@ -1,0 +1,95 @@
+.plot {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  margin: 8px 8px 19px 32px;
+  min-height: 156px;
+  flex: 1;
+}
+.gridline {
+  position: absolute;
+  width: 100%;
+  border-top: 1px dashed #dae5df;
+  pointer-events: none;
+}
+.gridline span {
+  position: absolute;
+  right: calc(100% + 8px);
+  top: -0.7em;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.bar {
+  height: auto;
+  background: transparent;
+  border-radius: 5px;
+  position: relative;
+  flex: 1;
+  align-items: flex-end;
+  padding: 0 1px;
+  border: 0;
+}
+.bar.chosen {
+  background: #19836113;
+}
+.stack {
+  width: 76%;
+  max-width: 46px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 4px 4px 0 0;
+}
+.stack i {
+  flex-basis: 0;
+}
+.green {
+  background: #18826a;
+}
+.gold {
+  background: #f0b253;
+}
+.coral {
+  background: #e07867;
+}
+.axis {
+  position: absolute;
+  bottom: -23px;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 0.73rem;
+}
+.legend {
+  display: flex;
+  gap: 7px 15px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  align-items: center;
+  color: var(--muted);
+}
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.legend b {
+  color: var(--ink);
+}
+.legend strong {
+  margin-left: auto;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .minor {
+    display: none;
+  }
+  .legend strong {
+    margin-left: 0;
+  }
+  .plot {
+    margin-inline: 22px 11px;
+  }
+  .bar {
+    padding: 0;
+  }
+}

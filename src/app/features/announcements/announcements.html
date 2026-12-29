@@ -1,0 +1,161 @@
+@if (admin) {
+  <form class="card composer" (ngSubmit)="submit()" ngNativeValidate>
+    <h2>Novo comunicado</h2>
+    <fieldset [disabled]="saving()">
+      <div class="content">
+        <label
+          >Tipo
+          <select name="tipo" [(ngModel)]="campaign.tipo" (ngModelChange)="resetAudience()">
+            <option value="aviso">Aviso</option>
+            <option value="promocao">Promoção</option>
+          </select>
+        </label>
+        <label
+          >Mensagem
+          <textarea
+            name="texto"
+            rows="4"
+            required
+            maxlength="450"
+            placeholder="Escreva o comunicado para os tutores"
+            [(ngModel)]="campaign.texto"
+          ></textarea>
+          <small class="counter">{{ campaign.texto.length }} / 450</small>
+        </label>
+      </div>
+      <div class="audience">
+        <strong>Destinatários</strong>
+        <label class="check"
+          ><input
+            type="checkbox"
+            name="todos"
+            [(ngModel)]="campaign.todos"
+            (ngModelChange)="campaign.ids = []; campaign.push = false; campaign.email = false"
+          />Todos que autorizaram ({{ eligible.length }})</label
+        >
+        @if (!campaign.todos) {
+          <app-list
+            #recipients
+            label="destinatários"
+            placeholder="Buscar por nome ou e-mail"
+            [items]="eligible"
+            [describe]="describe"
+            [size]="5"
+          >
+            @for (t of recipients.rows(); track t.id) {
+              <label class="check person">
+                <input
+                  type="checkbox"
+                  [checked]="campaign.ids.includes(t.id)"
+                  (change)="toggle(t.id)"
+                />
+                <span
+                  >{{ t.nome }}<small>{{ t.email }}</small></span
+                >
+              </label>
+            } @empty {
+              <small>Nenhum tutor encontrado para este tipo de comunicado.</small>
+            }
+          </app-list>
+        }
+      </div>
+      <div class="copies">
+        <strong>Enviar uma cópia</strong>
+        <small>A publicação aparece no PetFeito. Os canais abaixo são opcionais.</small>
+        <label class="check">
+          <input
+            type="checkbox"
+            name="push"
+            [(ngModel)]="campaign.push"
+            [disabled]="!channels?.push || !devices"
+          />
+          <svg lucideBell></svg> Notificação push
+        </label>
+        <small>{{
+          channels?.push
+            ? !selection.length
+              ? 'Selecione os destinatários para conferir quem ativou as notificações.'
+              : devices + ' de ' + selection.length + ' com notificações ativadas'
+            : 'Push indisponível.'
+        }}</small>
+        <label class="check">
+          <input
+            type="checkbox"
+            name="email"
+            [(ngModel)]="campaign.email"
+            [disabled]="!channels?.email || !emails"
+          />
+          <svg lucideMail></svg> E-mail
+        </label>
+        <small>{{
+          channels?.email
+            ? !selection.length
+              ? 'Selecione os destinatários para conferir os e-mails disponíveis.'
+              : emails + ' de ' + selection.length + ' com e-mail disponível'
+            : 'Disponível após a configuração do domínio de envio do PetFeito.'
+        }}</small>
+      </div>
+    </fieldset>
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+    <button [disabled]="saving() || !selection.length || !campaign.texto.trim()">
+      <svg lucideSend></svg
+      >{{
+        saving()
+          ? 'Publicando…'
+          : selection.length
+            ? 'Publicar comunicado (' + selection.length + ')'
+            : 'Publicar comunicado'
+      }}
+    </button>
+  </form>
+  <header>
+    <h2>Comunicados publicados</h2>
+    <button
+      class="outline"
+      (click)="refresh()"
+      aria-label="Atualizar comunicados"
+      title="Atualizar"
+    >
+      <svg lucideRefreshCw></svg>
+    </button>
+  </header>
+}
+<app-list
+  #history
+  label="comunicados"
+  [placeholder]="admin ? 'Buscar mensagem, tipo ou destinatário' : 'Buscar mensagem, tipo ou data'"
+  [load]="load"
+  [version]="version()"
+  [size]="8"
+>
+  <section class="card list">
+    @for (m of history.rows(); track m.id) {
+      <article>
+        <header>
+          <strong
+            >{{ m.tipo === 'aviso' ? 'Aviso' : 'Promoção' }}
+            @if (admin) {
+              · {{ m.destinatario }}
+            }
+          </strong>
+          <small>{{ date(m.criado_em) }}</small>
+        </header>
+        <p>{{ m.texto }}</p>
+        @if (admin && m.entregas; as copies) {
+          <div class="results">
+            @if (copies.push) {
+              <small><svg lucideBell></svg>Push · {{ state[copies.push] }}</small>
+            }
+            @if (copies.email) {
+              <small><svg lucideMail></svg>E-mail · {{ state[copies.email] }}</small>
+            }
+          </div>
+        }
+      </article>
+    } @empty {
+      <p>Nenhum comunicado encontrado.</p>
+    }
+  </section>
+</app-list>

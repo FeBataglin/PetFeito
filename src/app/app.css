@@ -1,52 +1,13 @@
 .decision,
-.delivery,
 .booking-review {
   display: grid;
   gap: 20px;
   grid-template-columns: minmax(0, 1fr);
   overflow-wrap: anywhere;
 }
-.delivery {
-  gap: 12px;
-}
-.whatsapp-test {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-}
-.whatsapp-test > div {
-  flex: 1 1 250px;
-}
-.whatsapp-test .portal,
-.message-actions .portal {
-  font-size: 0.94rem;
-  text-align: center;
-}
-.message-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 14px;
-  flex-wrap: wrap;
-  overflow-wrap: anywhere;
-}
 .tag.awaiting {
   color: #754005;
   background: #fff0ce;
-}
-.message-actions {
-  margin-top: 12px;
-  justify-content: flex-start;
-}
-@media (max-width: 540px) {
-  .row .message-actions > * {
-    flex: auto;
-    padding-inline: 12px;
-  }
 }
 .decision .actions {
   justify-content: flex-end;
@@ -225,17 +186,6 @@
   color: inherit;
   text-align: center;
   font-weight: 600;
-}
-.portal {
-  border-radius: 10px;
-  padding: 11px 17px;
-  color: var(--button-text);
-  background: var(--primary);
-  font-weight: 650;
-  text-decoration: none;
-}
-.portal:hover {
-  text-decoration: underline;
 }
 .login-options {
   display: grid;

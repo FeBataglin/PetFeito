@@ -1,6 +1,6 @@
 # PetFeito
 
-Aplicação Angular com Pages Functions, PostgreSQL no Neon e um Worker para WhatsApp. Todos os endereços de loja usam o mesmo layout. A loja padrão usa `/petfeito` para tutores e `/petfeito/admin` para a equipe. A raiz `/` mantém o acesso administrativo da loja padrão.
+Aplicação Angular com Pages Functions, PostgreSQL no Neon e um Worker para notificações da agenda, comunicados e WhatsApp. Todos os endereços de loja usam o mesmo layout. A loja padrão usa `/petfeito` para tutores e `/petfeito/admin` para a equipe. A raiz `/` mantém o acesso administrativo da loja padrão.
 
 ## Marca do PetFeito
 
@@ -8,9 +8,17 @@ Use o [logo horizontal](public/marca/petfeito-logo.svg) em fundos claros e o [í
 
 Para materiais externos, use o [logo em PNG de 2816 × 912 px](docs/marca/petfeito-logo.png) e o [ícone em PNG de 1024 × 1024 px](docs/marca/petfeito-icone.png). Os tamanhos de 180, 192 e 512 px ficam em [public/marca](public/marca). O [favicon](public/favicon.ico) inclui 16, 32, 48 e 64 px. As imagens de referência originais estão em [docs](docs).
 
+## Organização do Angular
+
+Em `src/app`, os arquivos `app.*` cuidam da inicialização, da navegação e dos fluxos compartilhados entre páginas. O painel do proprietário continua carregado sob demanda pela rota `/master`.
+
+- `core/` reúne os tipos de domínio e o suporte à instalação do PetFeito.
+- `shared/` contém componentes reutilizáveis como busca com paginação, seletor de data e notas por estrelas.
+- `features/` agrupa os arquivos de cada funcionalidade. Os componentes de uma tela, seus estilos e seus modelos HTML ficam juntos. Por exemplo, `features/announcements/` contém o formulário e o histórico de comunicados.
+
 ## Executar no Windows
 
-Use Node.js 24 na raiz do projeto. Para **um banco novo e vazio**, execute [db/001_agenda.sql](db/001_agenda.sql), [db/002_fundos.sql](db/002_fundos.sql), [db/003_google.sql](db/003_google.sql), [db/004_plataforma.sql](db/004_plataforma.sql), [db/005_cadastros_e_envios.sql](db/005_cadastros_e_envios.sql), [db/006_recadastro_tutor.sql](db/006_recadastro_tutor.sql), [db/007_lembretes.sql](db/007_lembretes.sql), [db/008_boletins.sql](db/008_boletins.sql), [db/009_humor_livre.sql](db/009_humor_livre.sql), [db/010_boletins_mensais.sql](db/010_boletins_mensais.sql) e [db/011_convite_avaliacao.sql](db/011_convite_avaliacao.sql) em ordem, uma vez pelo SQL Editor do Neon. O banco de testes do projeto já recebeu esse esquema. Crie o arquivo local `.dev.vars` com a conexão do banco. O Git ignora esse arquivo.
+Use Node.js 24 na raiz do projeto. Para **um banco novo e vazio**, execute [db/001_agenda.sql](db/001_agenda.sql), [db/002_fundos.sql](db/002_fundos.sql), [db/003_google.sql](db/003_google.sql), [db/004_plataforma.sql](db/004_plataforma.sql), [db/005_cadastros_e_envios.sql](db/005_cadastros_e_envios.sql), [db/006_recadastro_tutor.sql](db/006_recadastro_tutor.sql), [db/007_lembretes.sql](db/007_lembretes.sql), [db/008_boletins.sql](db/008_boletins.sql), [db/009_humor_livre.sql](db/009_humor_livre.sql), [db/010_boletins_mensais.sql](db/010_boletins_mensais.sql), [db/011_convite_avaliacao.sql](db/011_convite_avaliacao.sql), [db/012_recuperacao_senha.sql](db/012_recuperacao_senha.sql), [db/013_notificacoes.sql](db/013_notificacoes.sql) e [db/014_comunicados.sql](db/014_comunicados.sql) em ordem, uma vez pelo SQL Editor do Neon. O banco de testes do projeto já recebeu esse esquema. Crie o arquivo local `.dev.vars` com a conexão do banco. O Git ignora esse arquivo.
 
 ```dotenv
 DATABASE_URL="postgresql://usuario:senha@host/banco?sslmode=require"
@@ -37,6 +45,10 @@ Com o site em execução, abra outro terminal no projeto e rode `npm.cmd run mas
 
 Entre em `/master` para acessar o painel. A sessão dura 12 horas. A conta do proprietário fica separada dos acessos das lojas.
 
+Na **Visão geral**, escolha 7, 30 ou 90 dias. A data de referência é o início agendado do serviço em Brasília, incluindo hoje. A comparação usa os dias imediatamente anteriores, em igual quantidade. O total inclui cancelados e atendimentos em aberto (agendados ou confirmados). As situações das lojas, tutores e pets refletem o cadastro atual. O Clube Pitanga (`petfeito-demo`) só entra nos indicadores e na lista ao marcar **Incluir demonstração**.
+
+Selecione uma barra para conferir a composição daquela data. A janela de 90 dias agrupa seis dias em cada barra. Em **Pontos de atenção**, selecione uma condição para abrir as lojas correspondentes. O alerta de cancelamentos destaca lojas ativas com mais da metade dos agendamentos cancelados no período. A ficha de cada loja reúne dados de contato, atividade e ações administrativas.
+
 ## Entregar uma loja
 
 1. Em **Nova loja**, preencha o nome, o identificador, o responsável, o e-mail e o WhatsApp com DDD. Na loja padrão de um banco vazio, use **Definir responsável**.
@@ -58,6 +70,22 @@ EMAIL_FROM="PetFeito <convites@exemplo.com.br>"
 
 Sem essa configuração ou se o envio falhar, use **Copiar convite** e entregue o link em particular. Um convite com `localhost` só serve no computador em que o site está rodando. O aceite pelo serviço de e-mail indica que recebeu o pedido de envio, sem confirmar a entrega na caixa de entrada.
 
+### Confirmação de cadastro
+
+Com o Resend configurado, o PetFeito envia uma confirmação ao concluir o cadastro de tutor por senha ou Google, aceitar um convite de administrador ou ativar o painel do proprietário. O e-mail inclui o endereço de acesso ao perfil. A conta já está ativa e o envio em segundo plano não exige validação por link. Entrar novamente não dispara outra confirmação.
+
+### Recuperação de senha
+
+Use **Esqueci minha senha** em `/master`, `/identificador/admin` ou `/identificador`. Informe o e-mail que tem acesso naquele perfil. Quem só usa o Google deve continuar com o Google. A senha do proprietário é independente. Ao redefinir a senha de administrador ou tutor, a mudança vale para todos os vínculos do mesmo e-mail nas lojas. A troca encerra as sessões da conta afetada e dispara um aviso por e-mail.
+
+Aplique [db/012_recuperacao_senha.sql](db/012_recuperacao_senha.sql) uma vez em bancos que já receberam a migração 011. O banco de testes do projeto já recebeu a migração.
+
+O envio usa a mesma configuração do Resend descrita acima. Em produção, cadastre `APP_URL` com a origem HTTPS do PetFeito, `EMAIL_FROM` com o remetente verificado e `RESEND_API_KEY` como segredo no Cloudflare Pages. Em desenvolvimento, configure as três variáveis no arquivo privado `.dev.vars` e reinicie `npm.cmd start`. Para a porta padrão, use `APP_URL="http://localhost:8788"`. Com uma chave válida, esse ambiente envia e-mails reais. Sem configuração, a tela informa que o envio está indisponível.
+
+Cada link vale por 30 minutos e pode ser usado uma vez. Aguarde 90 segundos entre pedidos. Só o último link emitido para a mesma conta permanece válido. A API limita a 12 pedidos a cada 15 minutos por origem. A confirmação de solicitação é genérica e não comprova a entrega. Se houver falha no provedor, consulte os registros das funções e os eventos de entrega do Resend.
+
+O teste `node --test tests/recovery.test.mjs` usa `TEST_DATABASE_URL` apontando para um banco de testes PostgreSQL com pgcrypto e permissão para criar esquemas. Ele cria e remove um esquema isolado e simula o envio de e-mails.
+
 ## Loja de demonstração
 
 No banco de testes do projeto, o **Clube Pitanga** já está pronto. Com o servidor local em execução, use os primeiros dois acessos do arquivo local `.wrangler/acessos-demo.txt`. O Git ignora esse arquivo. Guarde as senhas somente no ambiente de testes.
@@ -75,7 +103,7 @@ Para criar essa loja em **outro banco de testes**, aplique as migrações, confi
 2. O tutor cria sua conta no endereço da loja, informa o WhatsApp brasileiro com DDD e escolhe se autoriza avisos e promoções. Pode alterar isso em **Minha conta**. A conta pode ter vários pets.
 3. A agenda usa o horário de Brasília. Os inícios são oferecidos a cada 15 minutos. A duração deve caber no expediente e existe uma vaga por vez na loja. A restrição de sobreposição do banco protege reservas simultâneas.
 4. O tutor pode confirmar ou cancelar uma reserva futura. O administrador pode confirmar uma reserva pendente mesmo após o início previsto. Somente um atendimento confirmado pode ser concluído, a partir do horário de início. A conclusão libera a avaliação pelo tutor. A equipe prepara os boletins separadamente em **Boletins**.
-5. Em **Comunicados**, o administrador escolhe entre aviso e promoção e seleciona todos os tutores com autorização correspondente ou pessoas específicas. A seleção individual é mantida ao pesquisar ou trocar de página. Marcar **Todos os tutores que autorizaram** inclui todos os elegíveis da loja, inclusive os que não aparecem na página atual. As imagens são redimensionadas no navegador e armazenadas no Neon nesta versão.
+5. Em **Comunicados**, o administrador escolhe entre aviso e promoção e seleciona todos os tutores com autorização correspondente ou pessoas específicas. A seleção individual é mantida ao pesquisar ou trocar de página. Marcar **Todos que autorizaram** inclui todos os elegíveis da loja, inclusive os que não aparecem na página atual. As imagens são redimensionadas no navegador e armazenadas no Neon nesta versão.
 
 ### Aparência da loja
 
@@ -139,6 +167,37 @@ npm.cmd run build
 npx.cmd wrangler pages deploy dist/petfeito/browser --branch=homologacao
 ```
 
+## Comunicados e e-mail do Resend
+
+Em **Comunicados**, a publicação sempre fica no PetFeito para os tutores da loja que autorizaram o tipo escolhido. **Notificação push** e **E-mail** começam desmarcados. A autorização de avisos e promoções é independente dos lembretes da agenda. Em **Minha conta**, o tutor pode alterar as preferências. O histórico do admin mostra o estado das cópias por destinatário. A aceitação pelo provedor ainda não confirma a leitura.
+
+Aplique [db/014_comunicados.sql](db/014_comunicados.sql) se o banco já tiver a migração 013. A publicação e o registro dos destinos são atômicos. O Pages tenta as primeiras dez entregas em segundo plano. O Worker agendado continua a fila e tenta novamente em falhas temporárias. Para processar o restante localmente, `npm.cmd run lembretes` envia as cópias pendentes e também os lembretes reais. Use dados de teste. O botão de atualizar só consulta o histórico.
+
+O remetente de teste `onboarding@resend.dev` permite [enviar somente para o próprio endereço da conta do Resend](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain). O PetFeito mantém o e-mail de comunicados desativado com esse remetente. Para habilitar outros destinatários, o responsável pela plataforma configura um remetente comum às lojas.
+
+1. Adicione o domínio ou subdomínio de envio em [Domains](https://resend.com/domains). Configure no provedor DNS os registros solicitados e aguarde a [verificação pelo Resend](https://resend.com/docs/dashboard/domains/introduction).
+2. Use um remetente desse domínio em `EMAIL_FROM`, como `PetFeito <avisos@envio.exemplo.com.br>`. A chave `RESEND_API_KEY` precisa permitir o envio por esse domínio. A aplicação usa a configuração do servidor e não consulta a lista de domínios com a chave de envio.
+3. Atualize o arquivo local `.dev.vars` e reinicie os processos locais. Na hospedagem, configure os mesmos valores no Pages e no Worker, com a origem pública HTTPS em `APP_URL`. Use os campos de segredo para a chave.
+4. Antes de divulgar, teste com um tutor autorizado e um endereço real controlado pela equipe. Os endereços fictícios `.invalid` não entram na fila de e-mail.
+
+## Notificações da agenda
+
+O tutor pode ativar notificações na **Agenda** ou em **Minha conta**. A permissão vale para aquele navegador e a inscrição é vinculada ao tutor da loja. Sair explicitamente da conta desativa o push desta loja no aparelho. Outros aparelhos, outras lojas e a opção de e-mail são independentes. Fechar a aba mantém as notificações ativas.
+
+- **Enviar teste** pede ao servidor um push apenas para o dispositivo atual. A aceitação pelo serviço de push não garante a exibição na tela. Confira as permissões do navegador e do sistema operacional.
+- **Ver exemplo** mostra uma notificação de demonstração no próprio aparelho. Em **Minha conta**, os interruptores de notificações do aparelho e de e-mail salvam as preferências assim que você os altera. A seção **PetFeito na tela inicial** fica no fim da página e oferece a instalação ou as instruções para o navegador.
+- Em **Minha conta**, o tutor também pode ativar os e-mails da agenda. Com o remetente de teste do Resend, use o e-mail da própria conta do Resend.
+- Para instalar no iPhone com iOS 16.4 ou posterior, abra a loja no Safari, toque em **Compartilhar → Adicionar à Tela de Início** e abra o ícone antes de ativar. Em outros navegadores compatíveis, use a opção de instalar no menu ou em **Minha conta**. Use HTTPS no celular. No computador de desenvolvimento, use `http://localhost:8788/petfeito-demo`.
+
+### Ambiente
+
+1. Aplique [db/013_notificacoes.sql](db/013_notificacoes.sql) uma vez após a migração 012. A base de teste do Clube Pitanga já recebeu essa migração.
+2. Com o arquivo privado `.dev.vars` existente, rode `npm.cmd run push:keys` antes de `npm.cmd start`. O comando preserva a chave existente. Use uma URL HTTPS de contato ou um endereço com o prefixo `mailto:` em `VAPID_SUBJECT`.
+3. O teste e a confirmação ao reservar ou reagendar são enviados pelo Pages. Para processar os lembretes localmente, execute `npm.cmd run lembretes` em outro terminal. O comando consulta a base configurada a cada minuto e faz envios reais aos destinatários que ativaram os canais. Encerre com Ctrl+C.
+4. Em produção, publique o Pages e o Worker [worker/wrangler.jsonc](worker/wrangler.jsonc) com o mesmo `DATABASE_URL`, `VAPID_SUBJECT` e segredo `VAPID_PRIVATE_KEY` (JSON da chave privada, sem as aspas externas do dotenv). Use chaves próprias de produção e mantenha-as estáveis. Para e-mail, configure `APP_URL`, `EMAIL_FROM` e o segredo `RESEND_API_KEY` em ambos. Use bases distintas para teste e produção.
+
+A rotina do Worker executa a cada minuto. A agenda usa o horário de Brasília. O primeiro lembrete sai na véspera, às 17h ou ajustado ao expediente da loja, e o segundo sai três horas antes. O processo considera somente horários futuros ativos, ignora lembretes vencidos, evita repetir a mesma entrega por destino e remove inscrições expiradas. Os canais funcionam mesmo sem conexão com o WhatsApp.
+
 ## WhatsApp
 
 Ao confirmar a reserva, o PetFeito solicita o envio imediato da confirmação ao WhatsApp do tutor. O agendador processa dois lembretes, ambos com o modelo `lembrete`.
@@ -148,23 +207,13 @@ Ao confirmar a reserva, o PetFeito solicita o envio imediato da confirmação ao
 
 Horários que já passaram no momento da reserva são pulados. Cancelar ou concluir o atendimento descarta confirmações e lembretes pendentes.
 
-### Testar sem agendar
-
-Em **Comunicados → WhatsApp**, confira o número do administrador. **Enviar teste agora** usa o modelo `confirmacao` com o número de **Minha conta**, sem criar reserva ou processar a fila. A API mostra se a Meta aceitou a solicitação.
-
-Se o Pages estiver sem o modelo ou sem credenciais, **Abrir teste no WhatsApp** usa o [recurso de conversa por link](https://faq.whatsapp.com/5913398998672934/?locale=pt_BR). Toque em **Enviar** na conversa para fazer um teste manual.
-
-Quando o envio automático estiver indisponível, abra **Comunicados → Últimas mensagens**. Selecione **Abrir no WhatsApp** no aviso, promoção, confirmação ou boletim pendente. Confira o destinatário e o texto na conversa, toque em **Enviar** e volte ao PetFeito para selecionar **Já enviei**. Essa última ação retira a mensagem da fila automática. Os lembretes continuam programados e dependem do agendador. A publicação de um boletim já o disponibiliza na conta do tutor, mesmo sem o WhatsApp.
-
-Com a integração configurada no Pages, o envio a um único tutor aguarda a resposta da API antes de atualizar o painel. **Enviar agora** permite processar uma mensagem que ainda não teve nenhuma tentativa. O status **Aceita pelo WhatsApp** confirma a aceitação pela API. A entrega no aparelho depende do WhatsApp.
-
-Em **Comunicados**, use **Atualizar** para conferir a atividade do agendador, os horários programados, as mensagens pendentes e as falhas. A conta de tutor também recebe os comunicados dentro do sistema, de acordo com as autorizações que escolheu em **Minha conta**.
+A integração do WhatsApp permanece disponível para a agenda e os boletins. Os avisos e promoções publicados em **Comunicados** não são processados por essa integração.
 
 ### Configurar os envios
 
 1. No ambiente de servidor, configure o segredo `WHATSAPP_LOJAS` com um objeto JSON. Substitua a chave de exemplo pelo identificador exato da loja usado na URL. Preencha a versão da API, o ID do número de telefone, o token da Meta, o endereço HTTPS da loja para os tutores e os nomes dos modelos. Use apenas os modelos aprovados da sua conta. Nunca inclua o token no Angular ou no Git.
-2. Para testes locais, coloque o JSON inteiro em uma única linha entre aspas simples, no formato `WHATSAPP_LOJAS='{"amigo-fiel":{...}}'`, dentro de `.dev.vars`. Reinicie `npm.cmd start`. Quando a loja estiver configurada, as novas reservas, os boletins e os comunicados poderão gerar **envios reais**.
-3. Rode `npm.cmd run whatsapp` para verificar os dados de configuração e as contagens sem enviar mensagens. Confira os destinatários em **Comunicados** antes de iniciar o agendador. Ele também processa pendências anteriores, inclusive dados de teste.
+2. Para testes locais, coloque o JSON inteiro em uma única linha entre aspas simples, no formato `WHATSAPP_LOJAS='{"amigo-fiel":{...}}'`, dentro de `.dev.vars`. Reinicie `npm.cmd start`. Quando a loja estiver configurada, as novas reservas e os boletins poderão gerar **envios reais**.
+3. Rode `npm.cmd run whatsapp` para verificar os dados de configuração e as contagens sem enviar mensagens. Confira os destinatários antes de iniciar o agendador. Ele também processa pendências anteriores, inclusive dados de teste.
 4. Para processar a fila e os lembretes localmente, execute `npm.cmd run whatsapp -- --enviar` em outro terminal. Use Ctrl+C para encerrar.
 5. Em produção, configure `DATABASE_URL` e `WHATSAPP_LOJAS` no Worker e no Pages. O Pages tenta antecipar até dez mensagens novas por operação usando [waitUntil](https://developers.cloudflare.com/pages/functions/api-reference/). O Worker processa o restante, os lembretes e as novas tentativas. Ambos devem apontar para o mesmo banco do ambiente. Use credenciais e destinatários de teste separados no desenvolvimento.
 
@@ -180,9 +229,7 @@ Exemplo de JSON com dados fictícios
     "templates": {
       "confirmacao": "confirmacao",
       "lembrete": "lembrete",
-      "boletim": "boletim",
-      "aviso": "aviso",
-      "promocao": "promocao"
+      "boletim": "boletim"
     }
   }
 }

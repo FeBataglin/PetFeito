@@ -1,3 +1,5 @@
+import { dispatchAnnouncements } from './announcements.mjs';
+import { notifyAgenda } from './notifications.mjs';
 import { neon } from '@neondatabase/serverless';
 
 export async function sendTemplate(config, row, transport = fetch) {
@@ -88,8 +90,6 @@ export async function dispatch(env, transport = fetch, immediate = null) {
     WITH lote AS (
       SELECT m.id,u.nome,u.whatsapp,coalesce(m.boletim_id,b.id) AS boletim_id,
         CASE WHEN NOT u.ativo OR m.expira_em<=now() THEN false
-             WHEN m.tipo='promocao' THEN u.promocoes
-             WHEN m.tipo='aviso' THEN u.avisos
              WHEN m.tipo='boletim' THEN true
              ELSE a.estado IN ('agendado','confirmado') AND a.inicio>now() END AS permitido
       FROM mensagens m JOIN usuarios u ON m.usuario_id=u.id
@@ -97,6 +97,7 @@ export async function dispatch(env, transport = fetch, immediate = null) {
       LEFT JOIN agendamentos a ON a.id=m.agendamento_id
       LEFT JOIN boletins b ON m.tipo='boletim' AND b.agendamento_id=a.id AND b.loja=m.loja
       WHERE m.loja=ANY(${slugs}::text[]) AND m.estado='pendente' AND m.enviar_em<=now()
+        AND m.tipo NOT IN ('aviso','promocao')
         AND (${!immediate} OR m.id=ANY(${immediate?.ids ?? []}::uuid[]))
       ORDER BY m.enviar_em LIMIT 10 FOR UPDATE OF m SKIP LOCKED
     )
@@ -133,6 +134,6 @@ export async function dispatch(env, transport = fetch, immediate = null) {
 
 export default {
   async scheduled(_controller, env) {
-    await dispatch(env);
+    await Promise.all([dispatch(env), notifyAgenda(env), dispatchAnnouncements(env)]);
   },
 };

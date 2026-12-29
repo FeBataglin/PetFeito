@@ -1,0 +1,14 @@
+:host {
+  display: contents;
+}
+.portal {
+  border-radius: 10px;
+  padding: 11px 17px;
+  color: var(--button-text);
+  background: var(--primary);
+  font-weight: 650;
+  text-decoration: none;
+}
+.portal:hover {
+  text-decoration: underline;
+}

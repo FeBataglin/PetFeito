@@ -1,4 +1,5 @@
 import { check, json, text } from './shared';
+import { confirmRegistration } from './mail';
 
 export async function digest(value) {
   const bytes = new TextEncoder().encode(value);
@@ -63,8 +64,11 @@ export async function joinShop(ctx, email, password, googleSub = null) {
   );
   const [member] = await sql`SELECT cadastrar_vinculo(
     ${slug},${email},${text(body.nome)},${contact(body)},${password},${googleSub},
-    ${invite},${body.avisos === true},${body.promocoes === true}) AS id`;
-  return startSession(ctx, member);
+    ${invite},${body.avisos === true},${body.promocoes === true}) AS id,
+    (SELECT nome FROM lojas WHERE slug=${slug}) AS loja_nome`;
+  const response = await startSession(ctx, member);
+  confirmRegistration(ctx, email, invite ? 'admin' : 'tutor', member.loja_nome);
+  return response;
 }
 
 export async function authenticate(ctx) {
@@ -97,5 +101,9 @@ export async function startSession(ctx, user) {
 
 export async function logout(ctx, hash) {
   if (hash) await ctx.sql`DELETE FROM sessoes WHERE hash=${hash}`;
+  if (ctx.user?.perfil === 'tutor' && typeof ctx.body.endpoint === 'string') {
+    await ctx.sql`DELETE FROM notificacoes_destinos
+      WHERE loja=${ctx.slug} AND usuario_id=${ctx.user.id} AND endpoint=${ctx.body.endpoint}`;
+  }
   return json({ ok: true }, cookie(ctx, '', 0));
 }

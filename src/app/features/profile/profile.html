@@ -1,0 +1,27 @@
+<form class="card" ngNativeValidate (ngSubmit)="submitted.emit()">
+  <h2>Dados pessoais</h2>
+  <label
+    >Nome<input required name="nome" maxlength="100" autocomplete="name" [(ngModel)]="account.nome"
+  /></label>
+  <label>E-mail de acesso<input type="email" [value]="account.email" readonly /></label>
+  <label
+    >WhatsApp com DDD<input type="tel" required name="whatsapp" [(ngModel)]="account.whatsapp"
+  /></label>
+  @if (account.perfil === 'tutor') {
+    <small>A loja pode entrar em contato pelo WhatsApp informado acima.</small>
+    <h2>Preferências de contato</h2>
+    <small
+      >Os comunicados autorizados aparecem no PetFeito e podem chegar por e-mail e nos dispositivos
+      ativados.</small
+    >
+    <label class="check"
+      ><input type="checkbox" name="avisos" [(ngModel)]="account.avisos" /> Receber avisos da
+      loja</label
+    >
+    <label class="check"
+      ><input type="checkbox" name="promocoes" [(ngModel)]="account.promocoes" /> Receber
+      promoções</label
+    >
+  }
+  <button [disabled]="busy">Salvar alterações</button>
+</form>

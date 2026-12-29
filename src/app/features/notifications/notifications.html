@@ -1,0 +1,115 @@
+@let prefs = preferences();
+@if (!hidden() && (!compact || prefs)) {
+  <section class="card" [class.compact]="compact" aria-labelledby="notification-title">
+    @if (compact) {
+      <div class="banner">
+        <span class="symbol"><svg lucideBell></svg></span>
+        <div>
+          <h2 id="notification-title">Lembretes da agenda</h2>
+          <small>Receba a confirmação e os lembretes na véspera e 3 horas antes do serviço.</small>
+          @if (pushHelp) {
+            <small>{{ pushHelp }}</small>
+          }
+        </div>
+        @if (prefs?.chave && !pushHelp) {
+          <button [disabled]="busy()" (click)="prefs?.ativo ? test() : enable()">
+            {{ prefs?.ativo ? 'Enviar teste' : 'Ativar notificações' }}
+          </button>
+        }
+        <button
+          class="link dismiss"
+          aria-label="Ocultar lembretes da agenda"
+          title="Ocultar. Disponível em Minha conta"
+          (click)="dismiss()"
+        >
+          <svg lucideX></svg>
+        </button>
+      </div>
+    } @else {
+      <h2 id="notification-title">Notificações da agenda</h2>
+      <small class="summary"
+        >Receba a confirmação do agendamento e dois lembretes, um na véspera e outro 3 horas antes
+        do serviço.</small
+      >
+      @if (prefs) {
+        <div class="channel">
+          <span class="symbol">
+            @if (prefs.ativo) {
+              <svg lucideBellRing></svg>
+            } @else {
+              <svg lucideBell></svg>
+            }
+          </span>
+          <div>
+            <h3 id="push-label">Neste dispositivo</h3>
+            <small id="push-hint">{{
+              pushHelp ||
+                (prefs.ativo
+                  ? 'Ao sair da conta, você desativa os avisos neste aparelho.'
+                  : 'Receba avisos mesmo com o site fechado.')
+            }}</small>
+          </div>
+          <button
+            class="switch"
+            type="button"
+            role="switch"
+            aria-labelledby="push-label"
+            aria-describedby="push-hint"
+            [attr.aria-checked]="prefs.ativo"
+            [disabled]="busy() || (!prefs.ativo && !!pushHelp)"
+            (click)="prefs.ativo ? disable() : enable()"
+          >
+            <span aria-hidden="true"></span>
+          </button>
+          @if (!help && !denied()) {
+            <div class="tests">
+              @if (prefs.ativo && prefs.chave) {
+                <button class="outline" [disabled]="busy()" (click)="test()">
+                  <svg lucideSend></svg>Enviar teste
+                </button>
+              }
+              <button class="link" [disabled]="busy()" (click)="preview()">Ver exemplo</button>
+            </div>
+          }
+        </div>
+        <div class="channel email">
+          <span class="symbol"><svg lucideMail></svg></span>
+          <div>
+            <h3 id="email-label">Por e-mail</h3>
+            <small id="email-hint">
+              @if (!prefs.emailDisponivel) {
+                O envio por e-mail está indisponível no momento.
+              } @else if (prefs.emailTeste) {
+                Envio disponível apenas para contas de teste.
+              } @else {
+                Os lembretes vão para o seu e-mail de acesso.
+              }
+            </small>
+          </div>
+          <button
+            class="switch"
+            type="button"
+            role="switch"
+            aria-labelledby="email-label"
+            aria-describedby="email-hint"
+            [attr.aria-checked]="prefs.email"
+            [disabled]="busy() || (!prefs.emailDisponivel && !prefs.email)"
+            (click)="toggleEmail()"
+          >
+            <span aria-hidden="true"></span>
+          </button>
+        </div>
+      } @else if (busy()) {
+        <small role="progressbar" aria-label="Carregando preferências"
+          >Carregando preferências…</small
+        >
+      }
+    }
+    @if (problem()) {
+      <p role="alert">{{ problem() }}</p>
+      @if (!prefs) {
+        <button class="outline" (click)="load()">Tentar novamente</button>
+      }
+    }
+  </section>
+}

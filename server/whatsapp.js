@@ -8,7 +8,7 @@ export function manualMessages(sql, slug) {
     LEFT JOIN agendamentos a ON a.loja=m.loja AND a.id=m.agendamento_id
     WHERE m.loja=${slug} AND m.estado='pendente' AND m.tentativas=0
       AND m.enviar_em<=now() AND (m.expira_em IS NULL OR m.expira_em>now())
-      AND CASE m.tipo WHEN 'aviso' THEN u.avisos WHEN 'promocao' THEN u.promocoes
+      AND CASE m.tipo
         WHEN 'confirmacao' THEN a.inicio>now() AND a.estado IN ('agendado','confirmado')
         WHEN 'boletim' THEN a.estado='concluido' OR m.boletim_id IS NOT NULL
         ELSE false END`;

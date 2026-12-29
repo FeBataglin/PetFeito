@@ -1,5 +1,4 @@
 import { adminOnly, check, date, image, json, text, uuid } from './shared';
-import { deliverNew } from '../worker/whatsapp.mjs';
 import { contact } from './auth';
 
 export async function savePet({ sql, slug, user, body }) {
@@ -81,25 +80,4 @@ export async function configure({ sql, slug, user, body }) {
   await sql`UPDATE lojas SET configurada=true,nome=${text(body.nome, 60)},cores=${cores}::text[],logo=${body.logo ? image(body.logo) : null},
     fundo_menu=${fundo_menu}, fundo_paineis=${fundo_paineis}, abertura=${abertura},fechamento=${fechamento},dias=${dias}::int[] WHERE slug=${slug}`;
   return json({ ok: true });
-}
-
-export async function broadcast(ctx) {
-  const { sql, slug, user, body } = ctx;
-  adminOnly(user);
-  const { tipo, todos } = body;
-  check(['aviso', 'promocao'].includes(tipo) && typeof todos === 'boolean');
-  const ids = todos ? [] : body.ids.map(uuid);
-  check(todos || ids.length > 0, 'Selecione pelo menos um tutor.');
-  const [result] = await sql`WITH fila AS (
-    INSERT INTO mensagens (loja,usuario_id,tipo,texto)
-    SELECT loja,id,${tipo},${text(body.texto, 450)} FROM usuarios
-    WHERE loja=${slug} AND perfil='tutor' AND ativo AND (${todos} OR id=ANY(${ids}::uuid[]))
-      AND CASE WHEN ${tipo}::text='promocao' THEN promocoes ELSE avisos END
-    RETURNING id
-  ) SELECT count(*)::int AS quantidade, ARRAY(SELECT id FROM fila LIMIT 10) AS envios FROM fila`;
-  check(result.quantidade, 'Nenhum tutor selecionado autorizou este tipo de mensagem.');
-  const sending = deliverNew(ctx, result.envios);
-  // Para um único tutor, o painel já pode mostrar a resposta da Meta ao atualizar.
-  if (result.quantidade === 1) await sending;
-  return json({ quantidade: result.quantidade });
 }
