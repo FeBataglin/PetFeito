@@ -1,17 +1,31 @@
 <ng-template #brand>
-  <div class="brand">
-    @if (shop?.logo) {
-      <img [src]="shop?.logo" alt="" />
-    } @else {
-      <span><svg lucidePawPrint></svg></span>
-    }
-    <div class="store-name">
-      {{ shop?.nome || 'PetFeito' }}
-      @if (shop && shop.nome.toLowerCase() !== 'petfeito') {
-        <small>por <strong>PetFeito</strong></small>
-      }
+  @if (!shop || (!user && !shop.logo && shop.nome.toLowerCase() === 'petfeito')) {
+    <img
+      class="petfeito-logo"
+      [class.on-color]="shop?.fundo_paineis"
+      src="/marca/petfeito-logo.svg"
+      alt="PetFeito"
+    />
+  } @else {
+    <div class="brand">
+      <img
+        [src]="shop.logo || '/marca/petfeito-icone.svg'"
+        [class.petfeito-icon]="!shop.logo"
+        [alt]="compact && user && !mobile() ? shop.nome : ''"
+      />
+      <div class="store-name">
+        {{ shop.nome }}
+        @if (shop.nome.toLowerCase() !== 'petfeito') {
+          <small>
+            @if (shop.logo) {
+              <img src="/marca/petfeito-icone.svg" width="18" height="18" alt="" />
+            }
+            por <strong>PetFeito</strong>
+          </small>
+        }
+      </div>
     </div>
-  </div>
+  }
 </ng-template>
 
 @if (!user || !data) {
@@ -1198,11 +1212,11 @@
             <section class="card identity">
               <h2>Identidade da loja</h2>
               <div class="logo-selection">
-                @if (settings.logo) {
-                  <img [src]="settings.logo" alt="Logo da loja" />
-                } @else {
-                  <span><svg lucidePawPrint></svg></span>
-                }
+                <img
+                  [src]="settings.logo || '/marca/petfeito-icone.svg'"
+                  [class.custom-logo]="settings.logo"
+                  [alt]="settings.logo ? 'Logo da loja' : 'Ícone padrão do PetFeito'"
+                />
                 <div>
                   <input
                     #logo

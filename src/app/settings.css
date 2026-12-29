@@ -33,21 +33,15 @@
   gap: 14px;
   align-items: center;
 }
-.logo-selection img,
-.logo-selection > span {
-  display: grid;
-  place-items: center;
+.logo-selection img {
   width: 72px;
   height: 72px;
-  background: var(--primary);
-  color: var(--button-text);
   flex: none;
   border-radius: 18px;
   object-fit: contain;
 }
-.logo-selection > span svg {
-  width: 32px;
-  height: 32px;
+.logo-selection .custom-logo {
+  background: var(--primary);
 }
 .logo-selection button {
   font-size: 0.84rem;

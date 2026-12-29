@@ -1,9 +1,7 @@
 @if (!logged) {
   <main class="login">
     <section class="card auth">
-      <div class="brand">
-        <span><svg lucidePawPrint></svg></span>PetFeito
-      </div>
+      <img class="petfeito-logo" src="/marca/petfeito-logo.svg" alt="PetFeito" />
       @if (loaded) {
         <h1>{{ activation ? 'Criar superadministrador' : 'Acesso à plataforma' }}</h1>
         <form ngNativeValidate (ngSubmit)="login()">
@@ -63,9 +61,7 @@
 } @else {
   <div class="top">
     <header>
-      <div class="brand">
-        <span><svg lucidePawPrint></svg></span>PetFeito
-      </div>
+      <img class="petfeito-logo" src="/marca/petfeito-logo.svg" alt="PetFeito" />
       <button class="link" (click)="logout()" [disabled]="busy">
         <svg lucideLogOut></svg>Sair
       </button>

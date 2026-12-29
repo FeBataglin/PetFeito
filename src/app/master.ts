@@ -2,7 +2,6 @@ import { Component, ChangeDetectorRef, inject, viewChild } from '@angular/core';
 import { ListView } from './list-view';
 import { FormsModule } from '@angular/forms';
 import {
-  LucidePawPrint,
   LucidePlus,
   LucideX,
   LucideLogOut,
@@ -37,7 +36,6 @@ const emptyStore = () => ({ nome: '', slug: '', responsavel: '', email: '', what
   imports: [
     FormsModule,
     InvitationResult,
-    LucidePawPrint,
     LucidePlus,
     LucideX,
     LucideLogOut,

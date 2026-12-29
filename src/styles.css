@@ -245,26 +245,21 @@ form.card {
   font-weight: 800;
   overflow-wrap: anywhere;
 }
-.brand img {
+.petfeito-logo {
+  display: block;
+  width: min(208px, 100%);
+  height: auto;
+  aspect-ratio: 1408 / 456;
+}
+.brand > img {
   width: 84px;
   height: 84px;
   object-fit: contain;
   flex: none;
 }
-.brand span {
-  width: 44px;
-  height: 44px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  background: var(--primary);
-  border-radius: 15px;
-  color: var(--button-text);
-}
-.brand svg {
-  width: 26px;
-  height: 26px;
-  transform: rotate(-12deg);
+.brand > .petfeito-icon {
+  width: 56px;
+  height: 56px;
 }
 body:has(#menu-drawer[open], .booking-options[open]) {
   overflow: hidden;
@@ -454,7 +449,7 @@ article p {
   .layout {
     display: block;
   }
-  .brand img {
+  .brand > img {
     width: 64px;
     height: 64px;
   }

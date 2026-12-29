@@ -2,6 +2,12 @@
 
 Aplicação Angular com Pages Functions, PostgreSQL no Neon e um Worker para WhatsApp. Todos os endereços de loja usam o mesmo layout. A loja padrão usa `/petfeito` para tutores e `/petfeito/admin` para a equipe. A raiz `/` mantém o acesso administrativo da loja padrão.
 
+## Marca do PetFeito
+
+Use o [logo horizontal](public/marca/petfeito-logo.svg) em fundos claros e o [ícone com contorno](public/marca/petfeito-icone.svg) nos espaços quadrados. Os SVGs têm curvas vetoriais e dispensam fontes externas. O ícone mantém o fundo branco dentro do contorno. A loja pode substituir a marca padrão pela sua em **Configurações**.
+
+Para materiais externos, use o [logo em PNG de 2816 × 912 px](docs/marca/petfeito-logo.png) e o [ícone em PNG de 1024 × 1024 px](docs/marca/petfeito-icone.png). Os tamanhos de 180, 192 e 512 px ficam em [public/marca](public/marca). O [favicon](public/favicon.ico) inclui 16, 32, 48 e 64 px. As imagens de referência originais estão em [docs](docs).
+
 ## Executar no Windows
 
 Use Node.js 24 na raiz do projeto. Para **um banco novo e vazio**, execute [db/001_agenda.sql](db/001_agenda.sql), [db/002_fundos.sql](db/002_fundos.sql), [db/003_google.sql](db/003_google.sql), [db/004_plataforma.sql](db/004_plataforma.sql), [db/005_cadastros_e_envios.sql](db/005_cadastros_e_envios.sql), [db/006_recadastro_tutor.sql](db/006_recadastro_tutor.sql), [db/007_lembretes.sql](db/007_lembretes.sql), [db/008_boletins.sql](db/008_boletins.sql), [db/009_humor_livre.sql](db/009_humor_livre.sql), [db/010_boletins_mensais.sql](db/010_boletins_mensais.sql) e [db/011_convite_avaliacao.sql](db/011_convite_avaliacao.sql) em ordem, uma vez pelo SQL Editor do Neon. O banco de testes do projeto já recebeu esse esquema. Crie o arquivo local `.dev.vars` com a conexão do banco. O Git ignora esse arquivo.

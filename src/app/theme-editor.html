@@ -29,11 +29,7 @@
 <div class="sample" role="img" aria-label="Prévia das cores da loja">
   <div class="left">
     <b>
-      @if (shop.logo) {
-        <img [src]="shop.logo" alt="" />
-      } @else {
-        <svg lucidePawPrint></svg>
-      }
+      <img [src]="shop.logo || '/marca/petfeito-icone.svg'" alt="" />
       <span>{{ shop.nome || 'Sua loja' }}</span></b
     >
     <span class="active"><svg lucideCalendarDays></svg>Agenda</span>

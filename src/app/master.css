@@ -8,6 +8,9 @@
   margin: auto;
   padding: 18px 28px;
 }
+.top .petfeito-logo {
+  width: min(154px, 43vw);
+}
 .overview {
   display: grid;
   gap: 24px;

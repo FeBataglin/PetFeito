@@ -99,7 +99,7 @@
 .compact .profile {
   justify-content: center;
 }
-.compact .brand img {
+.compact .brand > img {
   width: 46px;
   height: 46px;
 }
@@ -124,7 +124,7 @@
 .mobile-bar .brand {
   font-size: 1.2rem;
 }
-.mobile-bar .brand img {
+.mobile-bar .brand > img {
   width: 56px;
   height: 56px;
 }
@@ -163,7 +163,7 @@
   padding-right: 45px;
   font-size: 1.2rem;
 }
-#menu-drawer .brand img {
+#menu-drawer .brand > img {
   width: 64px;
   height: 64px;
 }
@@ -172,9 +172,20 @@
   right: 10px;
   top: 16px;
 }
+.petfeito-logo.on-color {
+  background: white;
+  padding: 8px 12px;
+  border-radius: 12px;
+  box-sizing: content-box;
+  max-width: calc(100% - 24px);
+}
 .store-name {
   min-width: 0;
   line-height: 1.2;
+}
+.store-name small img {
+  vertical-align: middle;
+  margin-right: 3px;
 }
 .store-name small {
   margin-top: 4px;
